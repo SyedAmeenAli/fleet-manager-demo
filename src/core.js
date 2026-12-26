@@ -29,7 +29,7 @@ const P = {
   out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9.500', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', rows: 'M4 6h16M4 12h16M4 18h16', plus: 'M12 5v14M5 12h14', check: 'm5 12.500 4.500 4.500L19 7.500', x: 'm6 6 12 12M18 6 6 18', warn: 'M12 4 2.500 20h19zM12 10v4.500M12 17.200v.1', menu: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z', sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', wrench: 'M14.500 6.500a4 4 0 0 1 5-1l-2.500 2.500 1.500 1.500L21 7a4 4 0 0 1-5.500 5L8 19.500 4.500 16 12 8.500a4 4 0 0 1 2.500-2z', road: 'M7 20 10 4M17 20 14 4M12 5v2M12 11v2M12 17v2', play: 'M7 4.500v15l12-7.500z', print: 'M7 8V3.500h10V8M7 17H4V8h16v9h-3M7 14h10v6.500H7z', down: 'M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14', up: 'M12 16V5M7.500 9 12 4.500 16.500 9M5 20h14'
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-const plate = (v, big, link) => { const t = link ? 'a' : 'span'; return `<${t} class="plate${big ? ' big' : ''}"${link ? ` href="#/vehicles/${v.id}"` : ''}><i>${h(v.cc)}</i><b>${h(v.plate)}</b></${t}>`; };
+const plate = (v, big, link) => { const t = link ? 'a' : 'span', c = !v.plate; return `<${t} class="plate${big ? ' big' : ''}${c ? ' mno' : ''}"${link ? ` href="#/${c ? 'fuel' : 'vehicles'}/${v.id}"` : ''}>${c ? '' : `<i>${h(v.cc)}</i>`}<b>${h(v.plate || v.code)}</b></${t}>`; };
 const TONE_ICON = { ok: 'check', blue: 'road', grey: 'wrench', red: 'warn', amber: 'warn' };
 const state = (tone, text, ic) => `<span class="state ${tone}">${icon(ic || TONE_ICON[tone])}${h(text)}</span>`;
 const vState = v => state(STATUS[v.status].tone, STATUS[v.status].label);
@@ -47,7 +47,7 @@ const blankV = () => ({ q: '', site: '', status: '', type: '', make: '', fuel: '
 const ui = {
   look: (() => { try { return localStorage.getItem('tekfen-fleet-look') || 'photos'; } catch { return 'photos'; } })(),
   v: blankV(), vs: { key: 'plate', dir: 1 }, sel: new Set(), board: '',
-  d: { q: '', site: '', lic: '', has: '' }, f: { q: '', site: '', days: '30', flag: '', type: '' },
+  d: { q: '', site: '', lic: '', has: '' }, f: { q: '', site: '', days: '30', flag: '', type: '', kind: '' },
   a: { site: '', rule: '', state: 'open' }, t: { q: '', kind: '', state: '' }, p: { kind: '', when: '30', site: '' },
   map: { x: 0, y: 0, w: null, site: null, sel: '', q: '', stat: '', rate: 10, follow: false, list: false, flat: false }, spot: 'windscreen', can: '',
   tap: { lang: 'en', step: 'idle', vehicleId: '', driverId: '', error: '' }, sim: ''
@@ -59,7 +59,7 @@ const set = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((o, x) => 
 function niceMax(m) { const e = 10 ** Math.floor(Math.log10(m || 1)); return [1, 2, 2.5, 5, 10].map(k => k * e).find(x => x >= m) || 10; }
 function columns(data, { ref, refLabel, label } = {}) {
   const max = niceMax(Math.max(...data.map(d => d.value), ref || 0, 1) * 1.02);
-  const every = Math.ceil(data.length / 7);
+  const every = Math.ceil(data.length / (phone() ? 5 : 7));
   return `<div class="chart" role="group" aria-label="${h(label)}"><div class="plot">
     ${[0.25, 0.5, 0.75, 1].map(k => `<div class="grid" style="bottom:${k * 100}%"><span>${max * k >= 1e4 ? num(max * k / 1e3, 1) + 'K' : num(max * k, 1)}</span></div>`).join('')}
     ${ref ? `<div class="ref" style="bottom:${ref / max * 100}%"><span>${h(refLabel)}</span></div>` : ''}
@@ -165,7 +165,12 @@ function drawNav() {
     : '<p>Your data stays in this browser.</p><button data-act="yourData">Back up or restore</button>'));
 }
 function render(moved) {
-  let { name, id } = route(); const solo = name === 'tap';
+  let { name, id } = route();
+  /* A machine or fuel flap tag opens the pump screen. Windscreen tags open the checkout. */
+  if (name === 'tap' && id) { const g = db.tags.find(t => t.id === id && ['machine', 'fuel'].includes(t.kind) && t.state === 'active'), a = g && assetOf(g); if (a) { Object.assign(ui.pump, { scan: true, from: '' }); history.replaceState(null, '', '#/pump/' + a.id); lastRoute = route(); name = 'pump'; id = a.id; } }
+  /* Leaving the pump page starts the next visit fresh. A running nozzle ends itself first. */
+  if (name !== 'pump' && ui.pump.step !== 'flow') { clearPump(true); ui.pump.driverId = ''; }
+  const solo = name === 'tap';
   if (name === 'demo') { /* index.html#/demo opens the demo without the sign-in screen */
     if (!me && demoUser()) { me = demoUser(); remember(me.id); $('#login').hidden = true; $('#login').replaceChildren(); $('#app').hidden = false; shellNav(true); setTimeout(welcome, 1500); }
     name = home(); id = undefined; history.replaceState(null, '', me ? '#/' + name : location.pathname + location.search); lastRoute = route();

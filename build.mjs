@@ -1,16 +1,17 @@
 // Joins src/ into one file you can open or upload anywhere: node build.mjs
 import fs from 'fs';
 const r = f => fs.readFileSync(new URL('src/' + f, import.meta.url), 'utf8');
-const js = ['purify.js', 'map.js', 'routes.js', 'data.js', 'core.js', 'app.js', 'gate.js', 'manage.js', 'tiles.js', 'live.js', 'protect.js'].map(r).join('\n;\n').replace(/<\/script/gi, '<\\/script');
+const js = ['purify.js', 'map.js', 'routes.js', 'data.js', 'core.js', 'app.js', 'gate.js', 'manage.js', 'tiles.js', 'live.js', 'pump.js', 'protect.js'].map(r).join('\n;\n').replace(/<\/script/gi, '<\\/script');
 // Photographs go in as CSS, so each one is stored once however often it is shown.
 const b64 = f => 'data:image/webp;base64,' + fs.readFileSync(new URL('photos/' + f, import.meta.url)).toString('base64');
 const meta = JSON.parse(fs.readFileSync(new URL('photos/photos.json', import.meta.url), 'utf8'));
-const photos = `:root{--yard:url(${b64('yard.webp')})}` + Object.entries(meta).map(([n, m]) => `.ph-${n}{aspect-ratio:${m.ar};background-image:url(${b64(n + '.webp')})}.ph-${n} .tint{-webkit-mask-image:url(${b64(n + '-paint.webp')});mask-image:url(${b64(n + '-paint.webp')})}.ph-${n} .np{left:${m.plate[0]}%;top:${m.plate[1]}%;width:${m.plate[2]}%;height:${m.plate[3]}%;transform:skewY(${m.plate[4]}deg);font-size:${(m.plate[2] * 0.165).toFixed(2)}cqw}.ph-${n} .a{left:${m.lamps[0][0]}%;top:${m.lamps[0][1]}%}.ph-${n} .b{left:${m.lamps[1][0]}%;top:${m.lamps[1][1]}%}`).join('');
+const kit = JSON.parse(fs.readFileSync(new URL('photos/machines.json', import.meta.url), 'utf8'));
+const photos = `:root{--yard:url(${b64('yard.webp')});--pumpyard:url(${b64('pumpyard.webp')})}` + Object.entries(kit).map(([n, m]) => `.ph-${n}{aspect-ratio:${m.ar};background-image:url(${b64(n + '.webp')})}`).join('') + Object.entries(meta).map(([n, m]) => `.ph-${n}{aspect-ratio:${m.ar};background-image:url(${b64(n + '.webp')})}.ph-${n} .tint{-webkit-mask-image:url(${b64(n + '-paint.webp')});mask-image:url(${b64(n + '-paint.webp')})}.ph-${n} .np{left:${m.plate[0]}%;top:${m.plate[1]}%;width:${m.plate[2]}%;height:${m.plate[3]}%;transform:skewY(${m.plate[4]}deg);font-size:${(m.plate[2] * 0.165).toFixed(2)}cqw}.ph-${n} .a{left:${m.lamps[0][0]}%;top:${m.lamps[0][1]}%}.ph-${n} .b{left:${m.lamps[1][0]}%;top:${m.lamps[1][1]}%}`).join('');
 // Portraits of the made-up sample staff.
 const faces = fs.readdirSync(new URL('photos/faces/', import.meta.url)).map(f => `.fc-${f.slice(0, 3)}{background-image:url(${b64('faces/' + f)})}`).join('');
 // The map library waits in the page as text and only runs when a map is first shown.
 const ml = f => fs.readFileSync(new URL('vendor/maplibre/' + f, import.meta.url), 'utf8');
-const html = r('shell.html').replace('/*MAPLIB*/', () => ml('maplibre-gl.js').replace(/<\/script/gi, '<\\/script')).replace('/*CSS*/', () => r('fonts.css') + r('base.css') + r('app.css') + r('look.css') + ml('maplibre-gl.css') + r('live.css') + photos + faces).replace('/*JS*/', () => js);
+const html = r('shell.html').replace('/*MAPLIB*/', () => ml('maplibre-gl.js').replace(/<\/script/gi, '<\\/script')).replace('/*CSS*/', () => r('fonts.css') + r('base.css') + r('app.css') + r('look.css') + ml('maplibre-gl.css') + r('live.css') + r('pump.css') + photos + faces).replace('/*JS*/', () => js);
 fs.writeFileSync(new URL('index.html', import.meta.url), html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB');
 

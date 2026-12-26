@@ -4,11 +4,11 @@ const ROLES = {
   site: { label: 'Site manager', about: 'Sees one site' },
   driver: { label: 'Driver', about: 'Sees their own vehicle' }
 };
-const PAGES = { site: ['board', 'map', 'vehicles', 'drivers', 'fuel', 'tags', 'security', 'papers', 'sheet', 'more', 'tap'], driver: ['mine', 'tap'] };
+const PAGES = { site: ['board', 'map', 'vehicles', 'drivers', 'fuel', 'tags', 'security', 'papers', 'sheet', 'more', 'tap', 'pump'], driver: ['mine', 'tap', 'pump'] };
 /* Each role may only use the actions on its list. Anything new is refused until it is added here. */
 const ACTS = {
-  site: 'account addCard addDriver addFuel addTag addVehicle back boardShow bulkNone canShow caseRef caseStep clearV closeAlert closeCase demoMenu dropView editDriver editVehicle exportF exportV filterSheet find findEnd fit follow gapTag give goTap look mapFlat mapList mapPick mapRate mapSite mapStat mapTry moreF openVeh print printSheet realScan renew reportTheft returnV saveView selAll selOne serviceDone showGap showKeys showOnMap showSite showStatus signOut simulate sortV spot tagSwitch takeV tapBack tapCard tapLang tapPick tapReset tapTag tapTake toService useView writeTag zoom'.split(' '),
-  driver: 'addFuel reportTheft signOut tapLang tapPick tapReset tapTag tapCard tapTake tapBack realScan back goTap demoMenu'.split(' ')
+  site: 'account addCard addDriver addFuel addTag addVehicle back boardShow bulkNone canShow caseRef caseStep clearV closeAlert closeCase demoMenu dropView editDriver editVehicle exportF exportV filterSheet find findEnd fit follow gapTag give goTap look mapFlat mapList mapPick mapRate mapSite mapStat mapTry moreF openVeh print printSheet realScan renew reportTheft returnV saveView selAll selOne serviceDone showGap showKeys showOnMap showSite showStatus signOut simulate sortV spot tagSwitch takeV tapBack tapCard tapLang tapPick tapReset tapTag tapTake toService useView writeTag zoom addDelivery addDip addMachine addProject certM dropMachine editMachine editProject exportCost gatePass pumpCard pumpOpen pumpPick pumpReset pumpRun pumpScan pumpStop pumpTag serviceM setCode addTank editTank dropFuel'.split(' '),
+  driver: 'addFuel reportTheft signOut tapLang tapPick tapReset tapTag tapCard tapTake tapBack realScan back goTap demoMenu pumpCard pumpOpen pumpPick pumpReset pumpRun pumpScan pumpStop pumpTag'.split(' ')
 };
 const SEEN = 'tekfen-fleet-user', DEMO_PASS = 'tekfen-demo';
 let me = null;
@@ -17,10 +17,15 @@ const allowed = p => !me || me.role === 'manager' ? p !== 'mine' : PAGES[me.role
 const mayAct = a => !me ? /^tap|^realScan$/.test(a) : me.role === 'manager' || ACTS[me.role].includes(a);
 const inScope = x => !me || me.role === 'manager' || (me.role === 'site' ? x.siteId === me.siteId : [x.id, x.driverId, x.holderId].includes(me.driverId));
 /* The record behind an id has to be one this person may see, whichever button carried it. */
-const idOk = id => { if (!me || me.role === 'manager' || !id) return true; const x = veh(id) || drv(id) || ['alerts', 'cases', 'tags', 'fuel'].map(k => db[k].find(y => y.id === id)).find(Boolean) || site(id); return !x || (x.lat != null && x.radius ? me.role === 'site' && x.id === me.siteId : mineOnly([x.vehicleId || x.kind ? x : x.plate ? { vehicleId: x.id } : { driverId: x.id }]).length > 0); };
+const idOk = id => {
+  if (!me || me.role === 'manager' || !id) return true;
+  const v = veh(id) || drv(id); if (v) return inScope(v); const k = mach(id) || tnk(id) || prj(id); if (k) return siteOk(k);
+  if (site(id)) return me.role === 'site' && id === me.siteId;
+  const x = ['alerts', 'cases', 'tags', 'fuel'].map(z => db[z].find(y => y.id === id)).find(Boolean); return !x || mineOnly([x]).length > 0;
+};
 const boss = () => me?.role === 'manager';
-/* Activity, alerts, cases and tags belong to a site through their vehicle, or their driver when there is no vehicle. */
-const mineOnly = L => !me || me.role === 'manager' ? L : L.filter(x => inScope(veh(x.vehicleId) || drv(x.driverId) || {}));
+/* Activity, alerts, cases and tags belong to a site through their vehicle, machine or tank, or their driver when there is none. */
+const mineOnly = L => !me || me.role === 'manager' ? L : L.filter(x => { const k = !x.vehicleId && (mach(x.machineId) || tnk(x.tankId)); return k ? me.role === 'site' && siteOk(k) : inScope(veh(x.vehicleId) || drv(x.driverId) || {}); });
 const myV = () => db.vehicles.filter(inScope), myD = () => db.drivers.filter(inScope), myS = () => db.sites.filter(s => !me || me.role === 'manager' || s.id === (me.siteId || drv(me.driverId)?.siteId));
 
 /* Sample accounts open with one shared sample password. Accounts you add are stored as salted hashes, never as the password. */
@@ -91,7 +96,7 @@ function openGate(u, keep) {
 }
 actions.signOut = () => { gateT.forEach(clearTimeout); remember(null); me = null; clearTap(); tourAt = -1; drawTour(); $$('dialog').forEach(d => d.remove()); history.replaceState(null, '', location.pathname + location.search); $('#login').replaceChildren(); render(true); };
 /* ---- the demo: no account, and one button to see the app as each kind of user ---- */
-const demoAbout = u => u.role === 'manager' ? `Everything: ${plural(db.sites.length, 'site')}, ${plural(db.vehicles.length, 'vehicle')}, fuel, theft alerts, costs and who can sign in` : u.role === 'site' ? `${h(site(u.siteId)?.short)} only: its vehicles, drivers, fuel and alerts, without company costs` : 'Their own vehicle: take it, return it, add fuel or report it stolen';
+const demoAbout = u => u.role === 'manager' ? `Everything: ${plural(db.sites.length, 'site')}, ${plural(db.vehicles.length, 'vehicle')}, ${plural(db.machines.length, 'machine')}, fuel, theft alerts, costs and who can sign in` : u.role === 'site' ? `${h(site(u.siteId)?.short)} only: its vehicles, drivers, fuel and alerts, without company costs` : 'Their own vehicle: take it, return it, tap to fuel or report it stolen';
 function demoAs(u) {
   let keep = false; try { keep = !!localStorage.getItem(SEEN); } catch { /* private mode */ }
   signIn(u, keep); history.replaceState(null, '', '#/' + home()); lastRoute = route(); ui.introDone = true; render(true); scrollTo(0, 0);
@@ -108,13 +113,14 @@ actions.account = () => { const d = dialog(`<div class="in"><h2>${h(me.name)}</h
 /* ---- the driver's own screen ---- */
 views.mine = () => {
   const d = drv(me?.driverId); if (!d) return `<header class="head"><h1>Your driver record is missing</h1><p>Ask your fleet manager to link your sign-in to a driver.</p></header>`;
-  const o = db.vehicles.find(v => v.holderId === d.id), a = db.vehicles.find(v => v.driverId === d.id), v = o || a, n = licenceDays(d), late = o?.due && o.due < Date.now();
+  const o = db.vehicles.find(v => v.holderId === d.id), a = db.vehicles.find(v => v.driverId === d.id), v = o || a, n = licenceDays(d), late = o?.due && o.due < Date.now(), kit = db.machines.filter(m => m.active && m.operators.includes(d.id));
   const card = db.tags.find(t => t.driverId === d.id && t.state === 'active'), ev = db.events.filter(e => e.driverId === d.id).sort((x, y) => y.time - x.time).slice(0, 6);
   return `${stage(v, `<h1>${o ? 'You have the ' + h(model(v)) : v ? 'Your ' + h(model(v)) + ' is ready' : 'You have no vehicle'}</h1><p>${o ? (o.due ? (late ? 'It was due back ' : 'Bring it back by ') + dayTime(o.due) : 'Taken ' + ago(o.since)) : v ? 'Parked at ' + h(site(v.siteId)?.short) + '. Tap its windscreen tag to take it.' : 'Tap the windscreen tag of any free vehicle to take it.'}</p>`, { on: !!o, hot: late })}
-  <div class="vacts mineacts">${o ? `<button class="btn main" data-act="goTap" data-id="${o.id}">${icon('tag')}Return vehicle</button><button class="btn" data-act="addFuel" data-id="${o.id}">${icon('fuel')}Add fuel</button><button class="btn red" data-act="reportTheft" data-id="${o.id}">Report stolen</button>` : `<button class="btn main" data-act="goTap" data-id="${v?.status === 'parked' ? v.id : ''}">${icon('tag')}Take a vehicle</button>`}</div>
+  <div class="vacts mineacts">${o ? `<button class="btn main" data-act="goTap" data-id="${o.id}">${icon('tag')}Return vehicle</button>${o.fuel === 'Diesel' && myT().length ? `<a class="btn" href="#/pump/${o.id}">${icon('fuel')}Fuel at the site pump</a>` : ''}<button class="btn" data-act="addFuel" data-id="${o.id}">${icon('plus')}Add station fuel</button><button class="btn red" data-act="reportTheft" data-id="${o.id}">Report stolen</button>` : `<button class="btn main" data-act="goTap" data-id="${v?.status === 'parked' ? v.id : ''}">${icon('tag')}Take a vehicle</button>`}</div>
   ${n <= db.settings.soon ? `<div class="note ${n < 0 ? 'red' : 'amber'}" style="margin-bottom:16px"><p>Your driving licence ${n < 0 ? 'expired' : 'expires'} ${daysText(n)}. Show the new one to your site manager.</p></div>` : ''}
   <div class="cols"><section class="sheet pad"><div style="margin-bottom:16px">${person(d, h(site(d.siteId)?.name), 'xl')}</div><dl class="facts">${[['Fuel in the tank', v ? v.level + '%' : 'None'], ['Odometer', v ? num(v.odo) + ' km' : 'None'], ['Driver card', card ? h(card.id) : 'None'], ['Licence', `Class ${h(d.licence)}, until ${day(d.licenceExpiry)}`]].map(([k, y]) => `<div><dt>${k}</dt><dd>${y}</dd></div>`).join('')}</dl></section>
-  <section class="sheet pad"><h2 style="margin-bottom:14px">Your latest trips</h2><ul class="line">${ev.map(e => `<li class="${e.type}">${veh(e.vehicleId) ? plate(veh(e.vehicleId)) + ' ' : ''}${h(e.text)}<time>${dayTime(e.time)}</time></li>`).join('') || '<li>No trips yet</li>'}</ul></section></div>
+  <section class="sheet pad"><h2 style="margin-bottom:14px">Your latest trips</h2><ul class="line">${ev.map(e => `<li class="${e.type}">${assetOf(e) ? plate(assetOf(e)) + ' ' : ''}${h(e.text)}<time>${dayTime(e.time)}</time></li>`).join('') || '<li>No trips yet</li>'}</ul></section></div>
+  ${kit.length ? `<section class="sec" id="mykit"><header><h2>Machines you may fuel</h2></header><div class="cards">${kit.map(m => `<a class="card vcard mcard" href="#/pump/${m.id}"><span class="bay">${art(m)}${plate(m)}</span><span class="cr"><b>${h(model(m))}</b>${icon('fuel')}</span></a>`).join('')}</div></section>` : ''}
   <p style="margin-top:24px"><button class="btn bare" data-act="signOut">Sign out</button></p>`;
 };
 

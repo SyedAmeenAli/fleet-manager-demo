@@ -47,8 +47,10 @@ const RULES = [
     why: 'A driver pressed return, but the tracker shows the vehicle somewhere else.', does: 'Keeps the real position on the map and alerts the site manager.' },
   { id: 'gap', name: 'Fuel or distance does not add up', tone: 'amber', needs: 'Nothing extra', unit: 'litres', value: 15,
     why: 'The fuel level and odometer are compared at every handover. More went missing than the trip can explain.', does: 'Opens a check with the names of both drivers.' },
-  { id: 'refused', name: 'Refused at the vehicle', tone: 'amber', needs: 'NFC tag',
-    why: 'Someone tapped a vehicle they may not take, or used a lost card.', does: 'Tells the site manager who tried, and why it was refused.' }
+  { id: 'refused', name: 'Refused at a tap', tone: 'amber', needs: 'NFC tag',
+    why: 'Someone tapped a vehicle or machine they may not use, or used a lost card.', does: 'Tells the site manager who tried, and why it was refused.' },
+  { id: 'tankloss', name: 'Fuel missing from a site tank', tone: 'red', needs: 'Stock check or tank sensor', unit: 'litres', value: 150,
+    why: 'The stock check found less than the deliveries and pump records explain.', does: 'Alerts the site manager with the litres that are missing.' }
 ];
 
 const CASE_STEPS = [
@@ -65,7 +67,8 @@ const TAG_KINDS = {
   key: 'Key ring',
   fuel: 'Fuel flap',
   hidden: 'Hidden identity tag',
-  card: 'Driver card'
+  card: 'Driver card',
+  machine: 'Machine tag'
 };
 
 function rng(seed) {
@@ -212,12 +215,12 @@ function seedDb() {
   drivers[31].licenceExpiry = now - 12 * DAY; drivers[5].licenceExpiry = now + 18 * DAY;
   vehicles[45].driverId = null;
 
-  return {
+  return seedFuel({
     sample: true, touched: false, sites, vehicles, drivers, fuel, tags, events, alerts, cases: [], views: [], archive: [], gone: {}, rev: 0,
     rules: Object.fromEntries(RULES.map(x => [x.id, { on: true, value: x.value ?? null }])),
     settings: { tolerance: 25, soon: 30 },
     calc: { thefts: 3, cut: 60, fuelLoss: 8, fuelCut: 50, tag: 60, card: 90, tracker: 2500, backup: 3000, lock: 900, fit: 1500, monthly: 250 }
-  };
+  });
 }
 
 let db;
@@ -231,18 +234,21 @@ function loadDb() {
 function mend(x) {
   x.rules ||= {}; for (const r of RULES) { const o = x.rules[r.id]; x.rules[r.id] = { on: o?.on !== false, value: r.unit ? Math.min(500, Math.max(1, +o?.value || r.value)) : null }; }
   x.settings = { tolerance: 25, soon: 30, ...x.settings }; x.users ||= sampleUsers(x); x.archive ||= []; x.gone ||= {}; x.rev ||= 0;
+  /* Data saved before tanks and machines were added. */
+  if (!x.machines) { x.machines = []; if (x.sample) seedFuel(x); } for (const k of ['tanks', 'projects', 'tanklog', 'pumplog']) x[k] ||= [];
   for (const v of x.vehicles) { if (!STATUS[v.status]) v.status = 'parked'; if (v.status === 'out' && !v.start) v.start = { odo: v.odo, level: v.level, time: v.since }; }
   if (x.sample && x.drivers.some(d => !d.photo && /^d\d+$/.test(d.id))) { const s = seedDb(); x.drivers.forEach(d => { d.photo ||= s.drivers.find(y => y.id === d.id)?.photo; }); }
   return x;
 }
 /* Returns what is wrong with a backup file, or nothing when it can be used. */
 function backupFault(x) {
-  if (!x || !['sites', 'vehicles', 'drivers', 'fuel', 'tags', 'events', 'alerts', 'cases', 'views'].every(k => Array.isArray(x[k])) || !x.calc) return 'This is not a fleet backup file. Choose a .json file made with “Back up to a file”.';
+  if (!x || !['sites', 'vehicles', 'drivers', 'fuel', 'tags', 'events', 'alerts', 'cases', 'views'].every(k => Array.isArray(x[k])) || ['machines', 'tanks', 'projects', 'tanklog', 'pumplog'].some(k => x[k] && !Array.isArray(x[k])) || !x.calc) return 'This is not a fleet backup file. Choose a .json file made with “Back up to a file”.';
   const S = new Set(x.sites.map(s => s.id)), V = new Set(x.vehicles.map(v => v.id));
   if (!x.sites.length || x.sites.some(s => !Number.isFinite(s.lat) || !Number.isFinite(s.lon))) return 'A site in this file has no position.';
   if (x.vehicles.some(v => !v.id || !v.plate || !S.has(v.siteId) || !Number.isFinite(v.odo) || !Number.isFinite(v.tank))) return 'A vehicle in this file has no plate, site, odometer or tank size.';
+  if ([...(x.machines || []), ...(x.tanks || [])].some(m => !m.id || !m.code || !S.has(m.siteId)) || (x.machines || []).some(m => ![m.hours, m.tank, m.norm, m.limit].every(Number.isFinite) || !Array.isArray(m.operators)) || (x.tanks || []).some(t => !Number.isFinite(t.size))) return 'A machine or tank in this file has no number, site or size.';
   if (x.drivers.some(d => !d.id || !d.name || !S.has(d.siteId))) return 'A driver in this file has no name or site.';
-  if (x.alerts.some(a => !RULES.some(r => r.id === a.rule)) || x.fuel.some(f => !V.has(f.vehicleId))) return 'Some alerts or fuel records in this file do not belong to a known rule or vehicle.';
+  if (x.alerts.some(a => !RULES.some(r => r.id === a.rule)) || x.fuel.some(f => !V.has(f.vehicleId) && !f.machineId)) return 'Some alerts or fuel records in this file do not belong to a known rule or vehicle.';
   return '';
 }
 function save() {
@@ -265,15 +271,18 @@ const nameOf = id => drv(id)?.name || db.gone?.[id] || '';
 const site = id => db.sites.find(s => s.id === id);
 const tagsOf = v => db.tags.filter(t => t.vehicleId === v.id);
 const hasTag = v => db.tags.some(t => t.vehicleId === v.id && t.kind === 'windscreen' && t.state === 'active');
-const openAlerts = v => db.alerts.filter(a => a.state === 'open' && (!v || a.vehicleId === v.id) && inScope(veh(a.vehicleId) || {}));
+const openAlerts = v => db.alerts.filter(a => a.state === 'open' && (!v || aboutId(a) === v.id) && mineOnly([a]).length);
+/* What a record is about: a vehicle, a machine or a site tank. */
+const aboutId = x => x.vehicleId || x.machineId || x.tankId;
 const caseOf = v => db.cases.find(c => c.vehicleId === v.id && !c.closed);
 const fillsOf = v => db.fuel.filter(f => f.vehicleId === v.id && !f.void).sort((a, b) => a.time - b.time);
 const logEvent = (vehicleId, driverId, type, text) => db.events.push({ id: uid('e'), vehicleId, driverId, type, text, time: Date.now(), by: me?.name || '' });
 /* Raises an alert once. A second one of the same kind is not added while the first is open. */
 function raiseAlert(v, rule, detail, driverId = null) {
-  if (!db.rules[rule].on || db.alerts.some(a => a.vehicleId === v.id && a.rule === rule && a.state === 'open')) return false;
-  db.alerts.push({ id: uid('a'), vehicleId: v.id, rule, time: Date.now(), state: 'open', detail, note: '' });
-  logEvent(v.id, driverId, 'alert', RULES.find(r => r.id === rule).name); return true;
+  if (!db.rules[rule].on || db.alerts.some(a => aboutId(a) === v.id && a.rule === rule && a.state === 'open')) return false;
+  const key = v.plate ? 'vehicleId' : mach(v.id) ? 'machineId' : 'tankId';
+  db.alerts.push({ id: uid('a'), [key]: v.id, rule, time: Date.now(), state: 'open', detail, note: '' });
+  db.events.push({ id: uid('e'), [key]: v.id, driverId, type: 'alert', text: RULES.find(r => r.id === rule).name, time: Date.now(), by: me?.name || '' }); return true;
 }
 
 function kmFromSite(v) {
@@ -291,7 +300,8 @@ function checkedFills(v) {
     if (x.litres > tank) { flags.push(`${num(x.litres)} L is more than the ${num(tank)} L tank holds`); extra = x.litres - tank; }
     if (p) {
       const km = x.odo - p.odo;
-      if (km <= 0) flags.push('Odometer is not higher than at the last fill');
+      if (x.room) rate = null; /* the pump already worked out how much fits */
+      else if (km <= 0) flags.push('Odometer is not higher than at the last fill');
       else {
         rate = x.litres / km * 100;
         if (rate > norm * tol) {

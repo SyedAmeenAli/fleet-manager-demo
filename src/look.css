@@ -157,10 +157,10 @@ dialog{transition-duration:.42s,.25s}
   .stage .info{left:20px;right:20px;width:auto;bottom:auto;top:calc(66px + var(--safe-t))}
   .stage h1{font-size:40px}.stage p{font-size:17px}
   .spotv,.is-suv .spotv{right:3%;width:94%;bottom:4%}.is-van .spotv{width:78%;right:11%}.is-truck .spotv{width:64%;right:18%}
-  [data-page=board] .top,[data-page=vehicles-one] .top,[data-page=mine] .top{color:#fff}
-  :is([data-page=board],[data-page=vehicles-one],[data-page=mine]) :is(#back,#findbtn){color:#fff}
-  :is([data-page=board],[data-page=vehicles-one],[data-page=mine]).lifted .top{background:rgba(15,21,48,.9)}
-  :is([data-page=board],[data-page=vehicles-one],[data-page=mine]) main{padding-top:4px}
+  [data-page=board] .top,[data-page=vehicles-one] .top,[data-page=mine] .top,[data-page=machine] .top,[data-page=pump] .top{color:#fff}
+  :is([data-page=board],[data-page=vehicles-one],[data-page=mine],[data-page=machine],[data-page=pump]) :is(#back,#findbtn){color:#fff}
+  :is([data-page=board],[data-page=vehicles-one],[data-page=mine],[data-page=machine],[data-page=pump]).lifted .top{background:rgba(15,21,48,.9)}
+  :is([data-page=board],[data-page=vehicles-one],[data-page=mine],[data-page=machine],[data-page=pump]) main{padding-top:4px}
   [data-page=mine] #findbtn,[data-page=mine] .find{display:none}
   .sec-t .btn:not(.bare){display:none}.sec-t{grid-template-columns:1fr}
   #attention .list{margin:0 -16px}#attention>.sheet{background:none;box-shadow:none;border-radius:0}#attention .list>li{border-radius:14px;box-shadow:var(--lift)}
