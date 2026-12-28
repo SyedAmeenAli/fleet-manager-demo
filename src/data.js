@@ -1,6 +1,6 @@
 /* Data model, sample fleet and the checks that run on it. */
 const HOUR = 36e5, DAY = 864e5;
-const STORE = 'tekfen-fleet-v1';
+const STORE = 'fuel-invoice-check-v1';
 
 const STATUS = {
   parked:  { label: 'Parked',             tone: 'ok' },
@@ -13,21 +13,21 @@ const TYPES = ['Pickup', 'Van', 'Car', 'SUV', 'Truck'];
 const FUELS = ['Diesel', 'Petrol', 'Hybrid', 'Electric', 'LPG'];
 const LICENCES = ['B', 'C', 'CE', 'D'];
 
-/* make, model, type, fuel, tank (L), expected L/100 km, replacement value (TRY) */
+/* make, model, type, fuel, tank (L), expected L/100 km, replacement value (US dollars) */
 const MODELS = [
-  ['Ford', 'Ranger', 'Pickup', 'Diesel', 80, 8.9, 2350000],
-  ['Toyota', 'Hilux', 'Pickup', 'Diesel', 80, 9.1, 2600000],
-  ['Isuzu', 'D-Max', 'Pickup', 'Diesel', 76, 8.6, 2150000],
-  ['Mitsubishi', 'L200', 'Pickup', 'Diesel', 75, 8.8, 2100000],
-  ['Ford', 'Transit', 'Van', 'Diesel', 80, 9.4, 1950000],
-  ['Mercedes-Benz', 'Sprinter', 'Van', 'Diesel', 71, 10.2, 2900000],
-  ['Volkswagen', 'Transporter', 'Van', 'Diesel', 70, 8.4, 2250000],
-  ['Fiat', 'Egea', 'Car', 'Diesel', 50, 5.2, 1150000],
-  ['Renault', 'Megane', 'Car', 'Petrol', 50, 6.4, 1450000],
-  ['Toyota', 'Corolla', 'Car', 'Hybrid', 43, 4.8, 1700000],
-  ['Dacia', 'Duster', 'SUV', 'Petrol', 50, 7.1, 1550000],
-  ['Ford', 'F-MAX', 'Truck', 'Diesel', 600, 31, 5400000],
-  ['Mercedes-Benz', 'Actros', 'Truck', 'Diesel', 600, 30, 6100000]
+  ['Ford', 'Ranger', 'Pickup', 'Diesel', 80, 8.9, 49000],
+  ['Toyota', 'Hilux', 'Pickup', 'Diesel', 80, 9.1, 54000],
+  ['Isuzu', 'D-Max', 'Pickup', 'Diesel', 76, 8.6, 45000],
+  ['Mitsubishi', 'L200', 'Pickup', 'Diesel', 75, 8.8, 44000],
+  ['Ford', 'Transit', 'Van', 'Diesel', 80, 9.4, 40500],
+  ['Mercedes-Benz', 'Sprinter', 'Van', 'Diesel', 71, 10.2, 60500],
+  ['Volkswagen', 'Transporter', 'Van', 'Diesel', 70, 8.4, 47000],
+  ['Fiat', 'Egea', 'Car', 'Diesel', 50, 5.2, 24000],
+  ['Renault', 'Megane', 'Car', 'Petrol', 50, 6.4, 30000],
+  ['Toyota', 'Corolla', 'Car', 'Hybrid', 43, 4.8, 35500],
+  ['Dacia', 'Duster', 'SUV', 'Petrol', 50, 7.1, 32500],
+  ['Ford', 'F-MAX', 'Truck', 'Diesel', 600, 31, 112500],
+  ['Mercedes-Benz', 'Actros', 'Truck', 'Diesel', 600, 30, 127000]
 ];
 
 const RULES = [
@@ -86,11 +86,11 @@ function seedDb() {
   const between = (a, b) => a + r() * (b - a);
 
   const sites = [
-    { id: 'ist', name: 'İstanbul head office', short: 'İstanbul', cc: 'TR', lat: 41.08, lon: 29.01, radius: 0.6, open: '07:00', close: '20:00' },
-    { id: 'cey', name: 'Ceyhan fabrication', short: 'Ceyhan', cc: 'TR', lat: 36.95, lon: 35.82, radius: 1.8, open: '06:00', close: '19:00' },
-    { id: 'der', name: 'Derince fabrication', short: 'Derince', cc: 'TR', lat: 40.75, lon: 29.83, radius: 1.2, open: '06:00', close: '19:00' },
-    { id: 'bay', name: 'Bayıl fabrication', short: 'Bayıl', cc: 'AZ', lat: 40.34, lon: 49.83, radius: 1.4, open: '07:00', close: '19:00' },
-    { id: 'aty', name: 'Atyrau fabrication', short: 'Atyrau', cc: 'KZ', lat: 47.1, lon: 51.92, radius: 2, open: '07:00', close: '19:00' }
+    { id: 'ist', name: 'Head office', short: 'Head office', cc: 'TR', lat: 41.08, lon: 29.01, radius: 0.6, open: '07:00', close: '20:00' },
+    { id: 'cey', name: 'Site A', short: 'Site A', cc: 'TR', lat: 36.95, lon: 35.82, radius: 1.8, open: '06:00', close: '19:00' },
+    { id: 'der', name: 'Site B', short: 'Site B', cc: 'TR', lat: 40.75, lon: 29.83, radius: 1.2, open: '06:00', close: '19:00' },
+    { id: 'bay', name: 'Site C', short: 'Site C', cc: 'AZ', lat: 40.34, lon: 49.83, radius: 1.4, open: '07:00', close: '19:00' },
+    { id: 'aty', name: 'Site D', short: 'Site D', cc: 'KZ', lat: 47.1, lon: 51.92, radius: 2, open: '07:00', close: '19:00' }
   ];
   const trF = ['Ahmet', 'Mehmet', 'Mustafa', 'Elif', 'Hüseyin', 'Zeynep', 'Emre', 'Burak', 'Serkan', 'Ayşe', 'Murat', 'Okan', 'Hakan', 'Derya', 'Yusuf', 'Kemal', 'Selin', 'Tolga', 'Gökhan', 'Fatma', 'İbrahim', 'Cem', 'Volkan', 'Nuri', 'Ferhat', 'Sibel', 'Onur', 'Rıza', 'Levent', 'Umut'];
   const trL = ['Yıldız', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Aydın', 'Özkan', 'Arslan', 'Doğan', 'Koç', 'Kurt', 'Aksoy', 'Polat', 'Güneş', 'Taş', 'Erdem', 'Bulut', 'Keskin', 'Uçar', 'Sezer', 'Tunç', 'Baran', 'Işık', 'Önal', 'Karaca', 'Tekin', 'Acar', 'Bozkurt', 'Çetin', 'Duman'];
@@ -144,7 +144,7 @@ function seedDb() {
     const id = 'v' + n;
     const v = {
       id, plate: makePlate(s), cc: s.cc, make: m[0], model: m[1], type: m[2], fuel: m[3],
-      tank: m[4], norm: m[5], value: Math.round(m[6] * between(0.72, 1.05) / 10000) * 10000,
+      tank: m[4], norm: m[5], value: Math.round(m[6] * between(0.72, 1.05) / 500) * 500,
       year: 2018 + Math.floor(r() * 8), colour: pick(['White', 'White', 'White', 'Silver', 'Grey', 'Navy']),
       vin: 'SAMPLE' + String(100000 + n * 137) , siteId: s.id, driverId: did, status: 'parked', holderId: null, since: now - between(2, 60) * HOUR,
       due: null, purpose: '', odo: 0, level: Math.round(between(25, 95)),
@@ -159,7 +159,7 @@ function seedDb() {
     for (let i = 0; i < fills; i++) {
       const L0 = m[4] * (idle ? between(0.3, 0.42) : between(0.52, 0.84)), eff = between(0.93, 1.1);
       odo += Math.round(L0 / (m[5] * eff) * 100);
-      const price = { Diesel: 58.4, Petrol: 57.1, Hybrid: 57.1 }[m[3]] * between(0.98, 1.02);
+      const price = PRICE;
       fuel.push({ id: 'f' + fi++, vehicleId: id, driverId: did, time: t, litres: +L0.toFixed(1), cost: Math.round(L0 * price), odo,
         station: pick(['Site pump', 'Fuel card', 'Fuel card']), tapped: true, tank: m[4], norm: m[5] });
       t += step * between(0.85, 1.12); if (t > now) t = now - between(2, 20) * HOUR;
@@ -188,20 +188,7 @@ function seedDb() {
   });
   [8, 21, 34].forEach(n => { vehicles[n].status = 'service'; vehicles[n].holderId = null; vehicles[n].serviceKm = vehicles[n].odo - 400; vehicles[n].due = now + (20 + n) * HOUR; vehicles[n].garage = 'Authorised garage'; vehicles[n].sentWith = drivers[n].name; });
 
-  /* things that need attention */
   const alerts = [];
-  const raise = (n, rule, hrs, detail) => {
-    alerts.push({ id: 'a' + (alerts.length + 1), vehicleId: vehicles[n].id, rule, time: now - hrs * HOUR, state: 'open', detail, note: '' });
-    ev(vehicles[n].id, null, 'alert', RULES.find(x => x.id === rule).name, now - hrs * HOUR);
-  };
-  Object.assign(vehicles[14], { status: 'alert', holderId: null, since: now - 0.9 * HOUR, route: 14, rd: 0.5, ...wayAt(way(14), way(14).km * 0.5) });
-  raise(14, 'notap', 0.9, 'Engine started at Ceyhan with no driver card. It is heading north towards Pozantı.');
-  Object.assign(vehicles[29], { status: 'alert', holderId: null, since: now - 1.4 * HOUR });
-  raise(29, 'tracker', 1.4, 'Main tracker stopped. The hidden backup still shows the vehicle at Derince.');
-  vehicles[29].backup = true;
-  raise(19, 'fueldrop', 9, 'Level fell by 140 litres with the engine off.');
-  vehicles[3].due = now - 4 * HOUR; vehicles[3].since = now - 12 * HOUR;
-  raise(3, 'late', 1, 'Due back 4 hours ago.');
 
   /* fuel records that should stand out */
   const last = n => fuel.filter(f => f.vehicleId === vehicles[n].id).at(-1);
@@ -216,10 +203,10 @@ function seedDb() {
   vehicles[45].driverId = null;
 
   return seedFuel({
-    sample: true, touched: false, sites, vehicles, drivers, fuel, tags, events, alerts, cases: [], views: [], archive: [], gone: {}, rev: 0,
-    rules: Object.fromEntries(RULES.map(x => [x.id, { on: true, value: x.value ?? null }])),
+    sample: true, touched: false, sites, vehicles, drivers, fuel, tags, events, alerts, cases: [], views: [], archive: [], gone: {}, rev: 0, book: sampleFuel(now),
+    rules: Object.fromEntries(RULES.map(x => [x.id, { on: false, value: x.value ?? null }])),
     settings: { tolerance: 25, soon: 30 },
-    calc: { thefts: 3, cut: 60, fuelLoss: 8, fuelCut: 50, tag: 60, card: 90, tracker: 2500, backup: 3000, lock: 900, fit: 1500, monthly: 250 }
+    calc: { thefts: 3, cut: 60, fuelLoss: 8, fuelCut: 50, tag: 1.5, card: 2, tracker: 50, backup: 60, lock: 20, fit: 30, monthly: 5 }
   });
 }
 
@@ -233,7 +220,7 @@ function loadDb() {
 /* Fills gaps left by an older version or a damaged file, so the app always starts. */
 function mend(x) {
   x.rules ||= {}; for (const r of RULES) { const o = x.rules[r.id]; x.rules[r.id] = { on: o?.on !== false, value: r.unit ? Math.min(500, Math.max(1, +o?.value || r.value)) : null }; }
-  x.settings = { tolerance: 25, soon: 30, ...x.settings }; x.users ||= sampleUsers(x); x.archive ||= []; x.gone ||= {}; x.rev ||= 0;
+  x.settings = { tolerance: 25, soon: 30, ...x.settings }; x.users = sampleUsers(); x.book ||= sampleFuel(); x.archive ||= []; x.gone ||= {}; x.rev ||= 0;
   /* Data saved before tanks and machines were added. */
   if (!x.machines) { x.machines = []; if (x.sample) seedFuel(x); } for (const k of ['tanks', 'projects', 'tanklog', 'pumplog']) x[k] ||= [];
   for (const v of x.vehicles) { if (!STATUS[v.status]) v.status = 'parked'; if (v.status === 'out' && !v.start) v.start = { odo: v.odo, level: v.level, time: v.since }; }

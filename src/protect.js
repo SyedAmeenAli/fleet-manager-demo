@@ -145,7 +145,7 @@ function tapScreen(solo) {
     ret: () => `${who}${chip}<div class="fields"><label>${X.odo}<input type="number" id="to" value="${v.odo}" inputmode="numeric"></label><label>${X.level}<input type="number" id="tl" value="${v.level}" inputmode="numeric"></label></div><label>${X.dmg}<input id="tg"></label><p class="state red" role="alert">${h(t.error)}</p><div class="end"><button class="btn main" data-act="tapBack">${X.ret}</button><button class="btn" data-act="tapReset">${X.back}</button></div>`,
     done: () => `${who}<div class="big-ok"><h2>${t.took ? X.gone : X.home}</h2><p>${t.took ? X.drive : X.thanks}</p>${art(v, t.took ? 'go' : 'arrive')}</div><div class="end"><button class="btn" data-act="tapReset">${X.next}</button><a class="btn" href="#/${me ? home() : ''}">${t.lang === 'tr' ? 'Kapat' : 'Close'}</a></div>`
   }[t.step]();
-  return `<div class="screen" lang="${t.lang}"><div class="bar">${solo ? `<a class="shut" href="#/${me ? home() : ''}" aria-label="Close">${icon('x')}</a>` : '<span>Tekfen Fleet</span>'}<span class="lang">${['tr', 'en'].map(l => `<button data-act="tapLang" data-id="${l}" aria-pressed="${t.lang === l}">${l.toUpperCase()}</button>`).join('')}</span></div>${body}</div>`;
+  return `<div class="screen" lang="${t.lang}"><div class="bar">${solo ? `<a class="shut" href="#/${me ? home() : ''}" aria-label="Close">${icon('x')}</a>` : '<span>Fuel Invoice Check</span>'}<span class="lang">${['tr', 'en'].map(l => `<button data-act="tapLang" data-id="${l}" aria-pressed="${t.lang === l}">${l.toUpperCase()}</button>`).join('')}</span></div>${body}</div>`;
 }
 let tapWas = '';
 function freshTap() { const s = $('.screen'), k = ui.tap.step + ui.tap.vehicleId; if (!s) return; if (k !== tapWas) { s.classList.add('fresh'); $$('.checks li', s).forEach((e, i) => e.style.setProperty('--i', i)); if (ui.tap.step === 'blocked' || ui.tap.step === 'bad') buzz([60, 50, 60]); else if (ui.tap.step !== 'idle') buzz(25); } tapWas = k; }
@@ -153,7 +153,7 @@ function soloTap(id) {
   const t = ui.tap;
   if (id && t.forTag !== id) { t.forTag = id; const g = db.tags.find(x => x.id === id && x.kind === 'windscreen'); if (g) t.vehicleId = g.vehicleId; t.step = g?.state === 'active' ? 'vehicle' : 'bad'; t.driverId = tapMe() || (g && tapAny() ? veh(g.vehicleId)?.holderId || veh(g.vehicleId)?.driverId || db.drivers[0]?.id : ''); }
   if (!id) tapControls();
-  return `<div class="solo-screen">${tapScreen(true)}</div>`;
+  return `<div class="solo-screen">${tapScreen(true)}<footer class="owned"><span>Concept, sample data</span><span>Demo owned by <a href="https://after-hours.co.in" target="_blank" rel="noopener">AfterHours</a></span></footer></div>`;
 }
 actions.tapLang = l => { ui.tap.lang = l; render(); };
 actions.tapPick = (k, el) => { if (!tapAny() || (k === 'driverId' && tapMe())) return; ui.tap[k] = el.value; if (k === 'vehicleId') { ui.tap.step = 'idle'; const v = veh(el.value); ui.tap.driverId = tapMe() || v.holderId || v.driverId || ui.tap.driverId; } else if (!['idle', 'vehicle'].includes(ui.tap.step)) ui.tap.step = 'vehicle'; render(); };
@@ -262,7 +262,7 @@ function calcOut() {
   const c = db.calc, V = db.vehicles, n = V.length, avg = n ? V.reduce((s, v) => s + (v.value || 0), 0) / n : 0;
   const year = db.fuel.filter(f => f.time > Date.now() - 90 * DAY).reduce((s, f) => s + f.cost, 0) / 90 * 365;
   const theft = c.thefts * avg * c.cut / 100, fuel = year * c.fuelLoss / 100 * c.fuelCut / 100, once = n * (c.tag * 2 + c.tracker + c.backup + c.lock + c.fit) + db.drivers.length * c.card, run = n * c.monthly * 12, net = theft + fuel - once - run, m = theft + fuel - run;
-  return `<dl class="stats"><div><dt>Theft losses avoided</dt><dd>${liraShort(theft)}<small>a year: ${num(c.thefts, 1)} thefts, average value ${liraShort(avg)}, ${c.cut}% fewer</small></dd></div><div><dt>Fuel saved</dt><dd>${liraShort(fuel)}<small>a year: ${c.fuelLoss}% lost of ${liraShort(year)} spent, ${c.fuelCut}% of it stopped</small></dd></div><div><dt>Cost to fit the fleet</dt><dd>${liraShort(once)}<small>once, then ${liraShort(run)} a year</small></dd></div><div><dt>First-year result</dt><dd>${net < 0 ? '−' : ''}${liraShort(Math.abs(net))}<small>${m > 0 ? `pays back in ${num(once / m * 12, 1)} months` : 'does not pay back with these numbers'}</small></dd></div></dl>`;
+  return `<dl class="stats"><div><dt>Theft losses avoided</dt><dd>${usdShort(theft)}<small>a year: ${num(c.thefts, 1)} thefts, average value ${usdShort(avg)}, ${c.cut}% fewer</small></dd></div><div><dt>Fuel saved</dt><dd>${usdShort(fuel)}<small>a year: ${c.fuelLoss}% lost of ${usdShort(year)} spent, ${c.fuelCut}% of it stopped</small></dd></div><div><dt>Cost to fit the fleet</dt><dd>${usdShort(once)}<small>once, then ${usdShort(run)} a year</small></dd></div><div><dt>First-year result</dt><dd>${net < 0 ? '−' : ''}${usdShort(Math.abs(net))}<small>${m > 0 ? `pays back in ${num(once / m * 12, 1)} months` : 'does not pay back with these numbers'}</small></dd></div></dl>`;
 }
 views.savings = () => {
   const c = db.calc, F = db.fuel.filter(f => f.time > Date.now() - 90 * DAY);
@@ -273,7 +273,7 @@ views.savings = () => {
   <section id="calc"><header style="margin-bottom:12px"><h2>What this could save</h2><p class="muted">The numbers below are placeholders. Replace them with your own losses and supplier quotes, and the result updates. Insurance payouts are not counted.</p></header>
     <div id="calcout">${calcOut()}</div><div class="cols" style="margin-top:20px"><div class="sheet pad"><h3 style="margin-bottom:10px">Your losses</h3><div class="calc">${inp('thefts', 'Vehicles stolen per year')}${inp('cut', 'Thefts prevented or recovered (%)', '%')}${inp('fuelLoss', 'Fuel lost to misuse (%)', '%')}${inp('fuelCut', 'Share of that stopped (%)', '%')}</div></div>
     <div class="sheet pad"><h3 style="margin-bottom:10px">Prices (₺)</h3><div class="calc">${inp('tag', 'NFC tag, two per vehicle')}${inp('card', 'Driver card')}${inp('tracker', 'GPS tracker')}${inp('backup', 'Hidden backup tracker')}${inp('lock', 'Starter lock')}${inp('fit', 'Fitting per vehicle')}${inp('monthly', 'SIM and service per month')}</div></div></div></section>
-  <div class="cols sec"><section class="sheet pad"><h2>Fuel cost by site</h2><p class="muted" style="margin-bottom:10px">Last 90 days</p>${hbars(by, liraShort)}</section>
+  <div class="cols sec"><section class="sheet pad"><h2>Fuel cost by site</h2><p class="muted" style="margin-bottom:10px">Last 90 days</p>${hbars(by, usdShort)}</section>
   <section class="sheet pad" id="idle"><h2>Hardly used vehicles</h2><p class="muted" style="margin-bottom:10px">Under 1,800 km in 90 days (trucks under 5,000 km). Move them to a busier site, or stop paying for them.</p>${idle.length ? `<table><tbody>${idle.map(x => `<tr><td style="padding-left:0">${plate(x.v, false, true)}</td><td>${h(model(x.v))}<small>${h(site(x.v.siteId)?.short)}</small></td><td class="r" style="padding-right:0">${num(x.km)} km</td></tr>`).join('')}</tbody></table>` : '<p>Every vehicle with fuel records is well used.</p>'}</section></div>`;
 };
 document.addEventListener('input', e => { const k = e.target.dataset?.calc; if (!k) return; const max = +e.target.max || 1e9; db.calc[k] = Math.min(max, Math.max(0, +e.target.value || 0)); save(); paint($('#calcout'), calcOut()); });
@@ -287,7 +287,7 @@ const CAN = [
 ];
 const CAN_K = { now: 'Works in this version', kit: 'Needs equipment', link: 'Next software steps' };
 views.plan = () => `<header class="head"><h1>What we can do for the fleet</h1><p>A theft gets harder with each layer, and fuel losses show up as soon as every litre has a name. This is the order we suggest.</p></header>
-  <ol class="phases" id="phases">${[['1. Know the fleet', 'About 2 weeks', ['Import every vehicle and driver', 'Check papers and photos', 'Name one owner per site', 'Agree who is told about alerts']], ['2. Tag it', 'About 3 weeks', ['Windscreen and key tags', 'A card for each driver', 'Start with Ceyhan as the trial site', 'Train guards and drivers in Turkish']], ['3. Track and lock it', 'About 6 weeks', ['Trackers in high-exposure vehicles first', 'Hidden backup and starter lock', 'Site boundaries and night rules', 'Run one theft drill per site']], ['4. Save with it', 'Ongoing', ['Fuel card and pump data', 'Move or return idle vehicles', 'Monthly report per site', 'Extend tags to hand tools']]].map(p => `<li><h2>${p[0]}</h2><p class="muted">${p[1]}</p><ul>${p[2].map(x => `<li>${x}</li>`).join('')}</ul></li>`).join('')}</ol>
+  <ol class="phases" id="phases">${[['1. Know the fleet', 'About 2 weeks', ['Import every vehicle and driver', 'Check papers and photos', 'Name one owner per site', 'Agree who is told about alerts']], ['2. Tag it', 'About 3 weeks', ['Windscreen and key tags', 'A card for each driver', 'Start with Site A as the trial site', 'Train guards and drivers in Turkish']], ['3. Track and lock it', 'About 6 weeks', ['Trackers in high-exposure vehicles first', 'Hidden backup and starter lock', 'Site boundaries and night rules', 'Run one theft drill per site']], ['4. Save with it', 'Ongoing', ['Fuel card and pump data', 'Move or return idle vehicles', 'Monthly report per site', 'Extend tags to hand tools']]].map(p => `<li><h2>${p[0]}</h2><p class="muted">${p[1]}</p><ul>${p[2].map(x => `<li>${x}</li>`).join('')}</ul></li>`).join('')}</ol>
   <p class="small muted" style="margin-top:8px">The times are our first estimate and depend on vehicle access and supplier delivery.</p>
   <section class="sec" id="pilot"><header><h2>Prove the fuel part on one site first</h2><p>One tank and about 30 machines. The first four weeks only measure, so the result is compared with your own numbers.</p></header><ol class="phases">${[['1. Measure', '4 weeks', ['Fit a flow meter and a tank sensor', 'Change nothing else', 'Record the litres nobody can explain']], ['2. Switch on tapping', '8 weeks', ['Tag every machine at the filler cap', 'Use the badges people already have', 'Lock the nozzle until both taps fit']], ['3. Compare', '1 week', ['Unexplained litres, before and after', 'Litres per engine hour', 'Refused fills and time per fill']], ['4. Decide', 'With Tekfen', ['Stop, change it, or take it to the next site', 'Link Oracle once the numbers are trusted']]].map(p => `<li><h2>${p[0]}</h2><p class="muted">${p[1]}</p><ul>${p[2].map(x => `<li>${x}</li>`).join('')}</ul></li>`).join('')}</ol></section>
   <section class="sec"><header><h2>Four layers against theft</h2></header><div class="scroll solo"><table class="layers"><thead><tr><th>Layer</th><th>Stops or shows</th><th>Weak point</th><th>Covered by</th></tr></thead><tbody>${[['Tap to take', 'Use by someone who is not allowed, and vehicles with no known driver', 'Cannot locate a vehicle', 'The tracker'], ['Wired tracker', 'Live position, movement at night', 'Can be found and unplugged, or jammed', 'The hidden backup and the power-loss alert'], ['Hidden backup tracker', 'Position after the first tracker is gone', 'Reports less often to save its battery', 'Used only once an alert is open'], ['Starter lock', 'A second engine start', 'Does nothing while the engine runs', 'Position shared with the police']].map(r => `<tr><td><b style="font-weight:600">${r[0]}</b></td>${r.slice(1).map((x, i) => `<td data-l="${['Stops or shows', 'Weak point', 'Covered by'][i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
@@ -298,94 +298,81 @@ views.plan = () => `<header class="head"><h1>What we can do for the fleet</h1><p
 actions.canShow = k => { ui.can = k; render(); };
 
 /* ================= Data: start own, back up, restore ================= */
-function wipeSample() { for (const k of ['vehicles', 'drivers', 'fuel', 'tags', 'events', 'alerts', 'cases', 'views', 'archive', 'machines', 'tanks', 'projects', 'tanklog', 'pumplog']) db[k] = []; clearPump(); db.gone = {}; db.sample = false; db.users = db.users.filter(u => !u.demo); ui.v = blankV(); ui.sel.clear(); clearTap(); Object.assign(ui.map, { sel: '', q: '', stat: '', site: null }); }
-actions.startOwn = () => ask({ title: 'Start with your own fleet?', text: 'All sample vehicles, machines, tanks, drivers, fuel records and tags are removed. The five sites stay, and you can edit them on the map. You can bring the sample data back later.', yes: 'Remove sample data', red: true, run: () => { if (me?.demo) return setTimeout(() => actions.addUser(true), 400); wipeSample(); save(); go('board'); toast('Ready for your fleet'); } });
-actions.reseed = () => ask({ title: 'Go back to sample data?', text: 'Everything you entered is replaced. Back up your data first if you want to keep it.', yes: 'Replace with sample data', red: true, run: () => { localStorage.removeItem(STORE); db = seedDb(); db.users = sampleUsers(); if (me && !db.users.some(u => u.id === me.id)) { me = db.users[0]; remember(me.id); } clearTap(); clearPump(); go('board'); toast('Sample data is back'); } });
+function wipeSample() { for (const k of ['vehicles', 'drivers', 'fuel', 'tags', 'events', 'alerts', 'cases', 'views', 'archive', 'machines', 'tanks', 'projects', 'tanklog', 'pumplog']) db[k] = []; clearPump(); db.gone = {}; db.sample = false; ui.v = blankV(); ui.sel.clear(); clearTap(); Object.assign(ui.map, { sel: '', q: '', stat: '', site: null }); }
+actions.startOwn = () => ask({ title: 'Start with your own fleet?', text: 'All sample vehicles, machines, tanks, drivers, fuel records and tags are removed. The five sites stay, and you can edit them on the map. You can bring the sample data back later.', yes: 'Remove sample data', red: true, run: () => { wipeSample(); save(); go('board'); toast('Ready for your fleet'); } });
+actions.reseed = () => ask({ title: 'Go back to sample data?', text: 'Everything you entered is replaced. Back up your data first if you want to keep it.', yes: 'Replace with sample data', red: true, run: () => { localStorage.removeItem(STORE); db = seedDb(); db.users = sampleUsers(); if (me && !db.users.some(u => u.id === me.id)) { me = db.users[0]; } clearTap(); clearPump(); go('board'); toast('Sample data is back'); } });
 actions.yourData = () => {
   const d = dialog(`<div class="in"><h2>Your data</h2><p>Everything you enter is kept in this browser on this device. Other people do not see it. Back it up to a file to keep it safe or move it to another computer.</p><label style="display:grid;gap:4px;font-weight:500">Restore from a backup file<input type="file" id="rst" accept=".json,application/json"></label><p id="rste" role="alert" style="color:var(--red)"></p><div class="dlg-acts"><button class="btn" data-close="1">Close</button>${db.touched ? '<button class="btn" id="rsd">Reset to sample data</button>' : ''}<button class="btn main" id="bkp">Back up to a file</button></div></div>`);
-  $('#bkp', d).onclick = () => { download(`tekfen-fleet-${isoDay(Date.now())}.json`, JSON.stringify(db), 'application/json'); toast('Backup saved to your downloads'); };
+  $('#bkp', d).onclick = () => { download(`fuel-invoice-check-${isoDay(Date.now())}.json`, JSON.stringify(db), 'application/json'); toast('Backup saved to your downloads'); };
   if ($('#rsd', d)) $('#rsd', d).onclick = () => { d.close(); actions.reseed(); };
-  $('#rst', d).onchange = async e => { try { let x = null; try { x = JSON.parse(await e.target.files[0].text()); } catch { /* not JSON */ } const bad = backupFault(x); if (bad) { $('#rste', d).textContent = bad; return; } d.close(); ask({ title: 'Restore this backup?', text: `It holds ${plural(x.vehicles.length, 'vehicle')} and ${plural(x.drivers.length, 'driver')}. It replaces what you see now.`, yes: 'Restore', red: true, run: () => { const rev = db.rev; db = mend(x); db.rev = rev; clearPump(); runRules(); if (!db.users.some(u => u.id === me?.id)) return save(), actions.signOut(); me = db.users.find(u => u.id === me.id); save(); go('board'); toast('Backup restored'); } }); } catch { $('#rste', d).textContent = 'The file could not be read.'; } };
+  $('#rst', d).onchange = async e => { try { let x = null; try { x = JSON.parse(await e.target.files[0].text()); } catch { /* not JSON */ } const bad = backupFault(x); if (bad) { $('#rste', d).textContent = bad; return; } d.close(); ask({ title: 'Restore this backup?', text: `It holds ${plural(x.vehicles.length, 'vehicle')} and ${plural(x.drivers.length, 'driver')}. It replaces what you see now.`, yes: 'Restore', red: true, run: () => { const rev = db.rev; db = mend(x); db.rev = rev; clearPump(); runRules(); me = db.users.find(u => u.id === me.id) || db.users[0]; save(); go('board'); toast('Backup restored'); } }); } catch { $('#rste', d).textContent = 'The file could not be read.'; } };
 };
 
 /* ================= Search everywhere ================= */
 function drawHits() {
   const q = fold($('#find').value), box = $('#hits'); if (!q) { box.hidden = true; return; }
   const V = myV().filter(v => fold([v.plate, model(v), v.vin].join(' ')).includes(q)).slice(0, 5), D = myD().filter(d => fold(d.name).includes(q)).slice(0, 4), T = mineOnly(db.tags).filter(t => fold(t.id).includes(q)).slice(0, 3), K = me?.role === 'driver' ? [] : [...myM().filter(m => fold([m.code, model(m), m.type, m.company].join(' ')).includes(q)).slice(0, 4), ...myT().filter(t => fold([t.code, t.name].join(' ')).includes(q)).slice(0, 2)];
-  paint(box, V.map(v => `<li><a href="#/vehicles/${v.id}">${plate(v)}<span>${h(model(v))}</span></a></li>`).join('') + K.map(m => `<li><a href="#/fuel/${m.id}">${plate(m)}<span>${h(m.type || m.name)}${m.type ? '' : ', ' + h(site(m.siteId)?.short)}</span></a></li>`).join('') + D.map(d => `<li><a href="#/drivers/${d.id}">${face(d, 'md')}${h(d.name)}</a></li>`).join('') + T.map(t => `<li><a href="#/${t.driverId ? 'drivers/' + t.driverId : t.machineId ? 'fuel/' + t.machineId : 'vehicles/' + t.vehicleId}">${h(t.id)} <span class="muted">${TAG_KINDS[t.kind]}, ${h(codeOf(assetOf(t)) || drv(t.driverId)?.name)}</span></a></li>`).join('') || '<li class="none">Nothing found. Try part of a plate or a name.</li>');
+  paint(box, V.map(v => `<li><a href="#/vehicles/${v.id}">${plate(v)}<span>${h(model(v))}</span></a></li>`).join('') + K.map(m => `<li><a href="#/machines/${m.id}">${plate(m)}<span>${h(m.type || m.name)}${m.type ? '' : ', ' + h(site(m.siteId)?.short)}</span></a></li>`).join('') + D.map(d => `<li><a href="#/drivers/${d.id}">${face(d, 'md')}${h(d.name)}</a></li>`).join('') + T.map(t => `<li><a href="#/${t.driverId ? 'drivers/' + t.driverId : t.machineId ? 'fuel/' + t.machineId : 'vehicles/' + t.vehicleId}">${h(t.id)} <span class="muted">${TAG_KINDS[t.kind]}, ${h(codeOf(assetOf(t)) || drv(t.driverId)?.name)}</span></a></li>`).join('') || '<li class="none">Nothing found. Try part of a plate or a name.</li>');
   box.hidden = false;
 }
 
-/* ================= Tour ================= */
+/* ================= Guided demo: five stops, no typing ================= */
+/* page, what to point at, title, text, and "live" when the visitor presses the page itself */
 const TOUR = [
-  ['board', '#quick', 'The four everyday jobs', 'Give a vehicle to a driver, take it back, add fuel, or report one stolen. Each opens a short form.'],
-  ['board', '#status', 'The whole fleet in four numbers', 'What is on the road, at its site, in service, or needs checking. Press a number to see those vehicles.'],
-  ['board', '#attention', 'What needs you now', 'Most serious first. See it on the map, resolve it with a note, or report the vehicle stolen.'],
-  ['map', '#mapwrap', 'The live map', 'Real streets, with each driver’s face where their vehicle is. Pick one to see speed, road, fuel and return time, or press Follow.'],
-  ['drivers', 'main .pcard', 'Every driver, with a photo', 'Who they are, what they have now, and whether their licence is valid. Upload your own staff photos under Edit.'],
-  ['vehicles', '#vfilters', 'Find any vehicle', 'Search by plate, driver, tag or VIN. Site and status are here, and “More filters” holds the other six.'],
-  ['vehicles/v15', '#vhero', 'One page per vehicle', 'Driver, fuel, papers, tags and history. Check it out, return it, edit it or report it stolen from here.'],
-  ['vehicles/v15', '#protection', 'How well it is protected', 'Each missing layer raises the theft risk. Mark a layer as fitted when the work is done.'],
-  ['fuel', '#fuelrows', 'Every litre is checked', 'Each fill-up is compared with the tank size, the distance and the driver’s tap. Anything odd is flagged with the reason.'],
-  ['pump', '#pstep', 'Tap to fuel', 'Tag, badge, reading, fuel. The nozzle opens only when all four fit together, and closes by itself when the tank is full or the limit is reached.'],
-  ['fuel/tanks', '#tanks', 'Does the tank add up?', 'Deliveries minus pumped litres is what should be left. A stock check that finds less raises an alert.'],
-  ['fuel/machines', '#machs', 'Machines, owned and rented', 'Each one has its own tag, people, daily limit and papers. Open one to see its litres per engine hour.'],
-  ['fuel/projects', '#codes', 'What each project used', 'Litres, cost and CO₂ per cost code, ready to export for Oracle.'],
-  ['tags', '#bench', 'Tap to take a vehicle', 'This is the driver’s phone. Tap the windscreen tag, then the driver card. Expired papers, lost cards and drivers who still have another vehicle are refused.'],
-  ['tags', '#spots', 'Where the tags go', 'Five places, each with its own job. Select one to see what it does and which type to buy.'],
-  ['security', '#sim,#rules', 'Try a theft', 'Make a vehicle drive off without a tap and watch the alert appear. Then open a theft case and follow its steps.'],
-  ['security', '#gaps', 'Close the gaps', 'See how many vehicles have no tracker, tag or starter lock, and open the list.'],
-  ['papers', 'main .filters', 'Nothing expires unnoticed', 'Insurance, inspection, service, licences and lifting certificates in one queue.'],
-  ['savings', '#calc', 'What it could save', 'Put in your own losses and prices. The result updates as you type.'],
-  ['plan', '#phases', 'How we would roll it out', 'Four phases, starting with the vehicle list you already have. Below is everything the system can grow into.']
+  ['overview', '#needs', 'Three things need attention', 'One delivery came up short, one invoice arrived twice, and one is ready to pay. We start with the short one.'],
+  ['deliveries', '#dcheck', 'Check a delivery yourself', 'Press the white button at each step. There is nothing to type.', 'live'],
+  ['money/INV-C-4304', '#compare', 'The same 2,400 L, beside the paid invoice', 'The invoice bills 20,000 L and was paid in full. The tank received 17,600 L.'],
+  ['money/INV-C-4304', '#supplier', 'The message is already written', 'Copy it into your own email. The demo sends nothing.', 'live'],
+  ['file', '#drop', 'Check a file', 'Try it with your own data. It never leaves your computer.', 'live']
 ];
 let tourAt = -1;
-function drawTour() {
+const tourLive = () => tourAt >= 0 && TOUR[tourAt][4] === 'live';
+function drawTour(quiet) {
   const box = $('#tour'); if (tourAt < 0) { box.hidden = true; box.replaceChildren(); return; }
-  const [r, sel, title, text] = TOUR[tourAt], want = r === 'vehicles/v15' && !veh('v15') ? (db.vehicles[0] ? 'vehicles/' + db.vehicles[0].id : 'vehicles') : r;
-  if (location.hash !== '#/' + want) { location.hash = '#/' + want; return; }
-  const el = $(sel), first = box.hidden; box.hidden = false;
-  if (first || !$('.say', box)) paint(box, '<div class="hole"></div><div class="say" role="dialog" aria-modal="true" aria-labelledby="tt" tabindex="-1"></div>');
-  paint($('.say', box), `<h2 id="tt">${title}</h2><p>${text}</p><div class="steps"><i style="width:${(tourAt + 1) / TOUR.length * 100}%"></i></div><div class="dlg-acts"><span>${tourAt + 1} of ${TOUR.length}</span><button class="btn bare" data-act="tourEnd">Leave tour</button>${tourAt ? '<button class="btn" data-act="tourBack">Back</button>' : ''}<button class="btn main" data-act="tourNext">${tourAt === TOUR.length - 1 ? 'Finish' : 'Next'}</button></div>`);
-  const top = 72;
-  if (el) { const r0 = el.getBoundingClientRect(); scrollBy(0, r0.height > innerHeight * 0.55 ? r0.top - top - 16 : r0.top - (phone() ? top + 16 : innerHeight * 0.22)); }
-  placeTour(el); $('.say', box).focus({ preventScroll: true });
+  /* The button on the page may already have opened the next stop. */
+  if (TOUR[tourAt + 1] && location.hash !== '#/' + TOUR[tourAt][0] && location.hash === '#/' + TOUR[tourAt + 1][0]) tourAt++;
+  let [r, sel, title, text] = TOUR[tourAt]; const last = tourAt === TOUR.length - 1, found = r === 'deliveries' && ['done', 'sent'].includes(ui.dl.step), wait = r === 'deliveries' && !found;
+  if (location.hash !== '#/' + r) { location.hash = '#/' + r; return; }
+  if (found) { title = 'You found it: 2,400 L short'; text = 'The delivery note says 20,000 L. The tank received 17,600 L.'; }
+  /* Once the files are compared, the guide moves down to the result. */
+  if (r === 'file' && $('#found')) { sel = '#found'; title = $('.fsum').textContent; }
+  const el = $(sel), first = box.hidden; box.hidden = false; box.classList.toggle('live', tourLive());
+  if (first || !$('.say', box)) paint(box, '<div class="hole"></div><div class="say" role="dialog" aria-labelledby="tt" tabindex="-1"></div>');
+  paint($('.say', box), `<div class="steps" aria-hidden="true">${TOUR.map((_, i) => `<i class="${i < tourAt ? 'past' : i === tourAt ? 'here' : ''}"></i>`).join('')}</div><div class="words"><h2 id="tt">${title}</h2><p>${text}</p></div><div class="dlg-acts"><span>${tourAt + 1} of ${TOUR.length}</span><button class="btn bare" data-act="tourEnd">Leave</button>${tourAt ? '<button class="btn" data-act="tourBack">Back</button>' : ''}<button class="btn${wait ? '' : ' main'}" data-act="tourNext">${last ? 'Finish' : wait ? 'Skip' : 'Next'}</button></div>`);
+  /* Bring the marked part into the free space between the top bar and the guide. */
+  if (el) { const r = el.getBoundingClientRect(), top = phone() ? 64 : 84, end = innerHeight - $('.say', box).offsetHeight - (phone() ? 36 : 52); if (r.top < top || r.bottom > end) scrollBy(0, tourLive() && r.height > end - top ? r.bottom - end : r.top - top); }
+  placeTour(el); if (!quiet) $('.say', box).focus({ preventScroll: true });
 }
+/* During the guided demo only the marked part of the page and the guide itself can be pressed. */
+document.addEventListener('click', e => { if (tourAt < 0 || e.target.closest('#tour,dialog')) return; if (!tourLive() || !e.target.closest(TOUR[tourAt][1] + ',#filebox,#ask')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function placeTour(el) {
-  const hole = $('#tour .hole'), say = $('#tour .say'); if (!hole) return;
-  const r = el?.getBoundingClientRect() || { left: innerWidth / 2, top: innerHeight / 2, right: innerWidth / 2, bottom: innerHeight / 2 };
-  const a = { l: Math.max(6, r.left - 8), t: Math.max(6, r.top - 8), r: Math.min(innerWidth - 6, r.right + 8), b: Math.min(innerHeight - 6, r.bottom + 8) };
-  const W = say.offsetWidth, H = say.offsetHeight;
-  if (phone()) a.b = Math.max(a.t + 60, Math.min(a.b, innerHeight - H - 28));
-  Object.assign(hole.style, { left: a.l + 'px', top: a.t + 'px', width: a.r - a.l + 'px', height: Math.max(0, a.b - a.t) + 'px' });
-  const y = innerHeight - a.b >= H + 24 ? a.b + 14 : a.t >= H + 24 ? a.t - H - 14 : innerHeight - H - 18;
-  say.style.top = Math.max(12, y) + 'px'; say.style.left = Math.max(12, Math.min(innerWidth - W - 12, y === innerHeight - H - 18 ? innerWidth - W - 24 : a.l)) + 'px';
+  const hole = $('#tour .hole'), say = $('#tour .say'); if (!hole || !el) return;
+  const r = el.getBoundingClientRect(), g = phone() ? 6 : 14, l = Math.max(4, r.left - g), t = Math.max(4, r.top - g);
+  Object.assign(hole.style, { left: l + 'px', top: t + 'px', width: Math.min(innerWidth - 4, r.right + g) - l + 'px', height: Math.max(60, Math.min(innerHeight - say.offsetHeight - (phone() ? 22 : 34), r.bottom + g) - t) + 'px' });
 }
-actions.tour = () => { ui.v = blankV(); Object.assign(ui.map, homeView(), { status: '', site: null, sel: '', q: '', stat: '', follow: false, list: false }); mapSeen = ''; tourAt = 0; drawTour(); };
+addEventListener('scroll', () => { if (tourAt >= 0) placeTour($(route().name === 'file' && $('#found') ? '#found' : TOUR[tourAt][1])); }, { passive: true });
+actions.tour = () => { if (me.role !== 'manager') viewAs(db.users[0]); clearCheck(); ui.file = blankFile(); tourAt = 0; try { localStorage.setItem(WELCOMED, '1'); } catch { /* private mode */ } drawTour(); };
 actions.tourNext = () => { if (tourAt === TOUR.length - 1) return actions.tourEnd(true); tourAt++; drawTour(); };
 actions.tourBack = () => { tourAt--; drawTour(); };
-actions.tourEnd = done => { tourAt = -1; drawTour(); if (done === true) { go('board'); toast('That is the whole system. Run the tour again from the top bar.'); } else $('main').focus({ preventScroll: true }); };
+actions.tourEnd = done => { tourAt = -1; drawTour(); if (done === true) go('next'); else $('main').focus({ preventScroll: true }); };
 document.addEventListener('keydown', e => {
   if (tourAt < 0) return;
   if (e.key === 'Escape') actions.tourEnd(); else if (e.key === 'ArrowRight') actions.tourNext(); else if (e.key === 'ArrowLeft' && tourAt) actions.tourBack();
-  else if (e.key === 'Tab') { const f = $$('#tour button'), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+  else if (e.key === 'Tab' && !tourLive()) { const f = $$('#tour button'), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 });
-addEventListener('resize', () => { if (tourAt >= 0) placeTour($(TOUR[tourAt][1])); });
+addEventListener('resize', () => { if (tourAt >= 0) drawTour(true); });
 
 /* Two open windows share one store. The one that did not make the change picks it up straight away. */
 addEventListener('storage', e => { if (e.key !== STORE || !e.newValue) return; try { db = mend(JSON.parse(e.newValue)); } catch { return; } me = me && db.users.find(u => u.id === me.id) || null; const n = $$('dialog').length; $$('dialog').forEach(d => d.remove()); if (n) toast('Updated from another window. Open the form again.', 'red'); render(); });
 
 /* ================= Start ================= */
-function welcome() {
-  try { if (localStorage.getItem('tekfen-fleet-seen')) return; localStorage.setItem('tekfen-fleet-seen', '1'); } catch { /* private mode: show it each time */ }
-  const d = dialog(`<div class="band"></div><div class="in"><h2>Know who has every vehicle</h2><p>This system ties each Tekfen vehicle to a driver, a site and every litre of fuel, and tells you when one moves without a known driver.</p><p class="muted">The vehicles, people and figures you see are samples. You can change anything.</p><div class="dlg-acts"><button class="btn" data-close="1">Look around myself</button><button class="btn main" id="wt">${icon('play')}Take the tour</button></div></div>`, 'welcome');
-  $('#wt', d).onclick = () => { d.close(); actions.tour(); }; $('#wt', d).focus();
-}
+/* The first visit to Overview starts the guided demo. Anyone who arrives by a direct link, such as the sticker, is left alone. */
+const WELCOMED = 'fuel-check-seen';
+function welcome() { try { if (localStorage.getItem(WELCOMED)) return; } catch { /* private mode: show it each time */ } if (route().name === 'overview' && tourAt < 0 && !$('dialog[open]')) actions.tour(); }
 addEventListener('hashchange', changePage);
-loadDb(); recall(); runRules(); lastRoute = route(); render(true); setTimeout(() => { ui.introDone = true; }, 1500);
+loadDb(); recall(); lastRoute = route(); render(true); ui.introDone = true; setTimeout(welcome, 3000);
 addEventListener('resize', () => shellNav());
-setInterval(() => { if (runRules() && !$('dialog[open]') && tourAt < 0 && !document.activeElement?.matches('input,select,textarea')) render(); }, 60000);
 $('#find').addEventListener('input', drawHits); $('#find').addEventListener('focus', drawHits);
 $('.find').addEventListener('keydown', e => { const L = $$('#hits a'), i = L.indexOf(document.activeElement); if (e.key === 'ArrowDown' && L.length) { e.preventDefault(); L[(i + 1) % L.length].focus(); } if (e.key === 'ArrowUp' && L.length) { e.preventDefault(); i <= 0 ? $('#find').focus() : L[i - 1].focus(); } if (e.key === 'Enter' && i < 0 && L[0]) L[0].click(); if (e.key === 'Escape') { $('#hits').hidden = true; $('#find').focus(); } });
-setTimeout(() => $('#splash')?.remove(), 1400);
+setTimeout(() => $('#splash')?.remove(), 1700);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

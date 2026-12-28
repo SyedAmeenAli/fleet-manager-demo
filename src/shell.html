@@ -3,30 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0F1530">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tekfen Fleet"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0F2A30">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fuel Invoice Check"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
-<title>Tekfen Fleet</title>
-<meta name="description" content="Demo of a fleet management app. Sample data only.">
+<title>Fuel Invoice Check</title>
+<meta name="description" content="Every fuel invoice, checked against measured litres. A concept with sample data.">
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B5C9E'/%3E%3Cpath d='M7 8h18v5h-6v12h-6V13H7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F3238'/%3E%3Cpath d='M8 7v18h17M13 9v11M18 12v8' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M23 15v5' stroke='%23F2694C' stroke-width='2.4'/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><span><i>TR</i><b>TEKFEN FLEET</b></span></div>
+<div id="splash" aria-hidden="true"><div><b>Fuel Invoice Check</b><i></i><span>Billed litres, measured litres</span></div></div>
 <div id="app">
-  <div class="side"><a class="brand" href="#/board" aria-label="Tekfen Construction fleet, home"><img src="https://tekfeninsaat.com.tr/img/logo.1d92e347.svg" alt="" width="148" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>Tekfen Construction</b></a>
-    <nav aria-label="Main"></nav><footer></footer></div>
-  <div><header class="top"><button id="back" data-act="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="ptitle" aria-hidden="true"></span>
-    <div class="find" role="search"><input type="search" id="find" placeholder="Find a plate, machine, driver or tag" aria-label="Find a plate, machine, driver or tag" autocomplete="off"><ul id="hits" hidden></ul></div>
-    <button id="demopill" data-act="demoMenu" aria-haspopup="dialog" hidden>Demo<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button id="findx" data-act="findEnd">Cancel</button><button id="findbtn" data-act="find" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button>
-    <button class="btn push" data-act="yourData" aria-label="Your data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14"/></svg><span>Your data</span></button>
-    <button class="btn main" data-act="tour" aria-label="Take the tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg><span>Take the tour</span></button></header>
-    <main tabindex="-1"></main></div>
+  <header class="top"><button id="back" data-act="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <a class="brand" href="#/overview" aria-label="Fuel Invoice Check, overview"><svg viewBox="0 0 28 28" aria-hidden="true"><path class="m1" d="M4 3v22h20"/><path class="m2" d="M9.500 6v14.500"/><path class="m2" d="M15 9v11.500"/><path class="m3" d="M20.500 13.500v7"/></svg><span><b>Fuel Invoice Check</b><small>Concept for Tekfen Construction</small></span></a>
+    <div class="side"><nav aria-label="Main"></nav></div>
+    <span id="ptitle" aria-hidden="true"></span><span id="concept">Concept, sample data</span>
+    <div class="find" role="search" hidden><input type="search" id="find" placeholder="Find a plate, machine, driver or tag" aria-label="Find a plate, machine, driver or tag" autocomplete="off"><ul id="hits" hidden></ul></div>
+    <button class="btn" id="guide" data-act="tour">Guided demo</button><button id="demopill" data-act="viewAs" aria-haspopup="dialog"><em>View as</em><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><button id="findx" data-act="findEnd" hidden>Cancel</button><button id="findbtn" data-act="find" aria-label="Search" hidden></button></header>
+  <main tabindex="-1"></main>
+    <footer class="owned"><span>Concept, sample data</span><a href="#/also" id="alsolink">Also possible</a><button data-act="tour" id="guide2">Guided demo</button><button data-act="resetDemo">Reset demo</button><span>Demo owned by <a href="https://after-hours.co.in" target="_blank" rel="noopener">AfterHours</a></span></footer>
 </div>
 <nav id="tabs" aria-label="Tabs"></nav>
 <div id="solo" hidden></div>
-<div id="login" hidden></div>
 <div id="tour" hidden></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <script type="text/plain" id="mlsrc">/*MAPLIB*/</script>

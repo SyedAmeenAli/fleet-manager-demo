@@ -38,11 +38,11 @@ function advance() {
 const posOf = v => { const t = trip(v); return t ? wayAt(t.w, t.d) : v; };
 /* A sample theft drives off along a real road from the vehicle's own site. */
 function simRoute(v) { const s = site(v.siteId), r = ROUTES.find(x => { const p = way(x.v).P[0]; return Math.hypot(p[0] - s.lat, p[1] - s.lon) < 0.1 && way(x.v).km > 20; }); TRIPS.delete(v.id); return r ? { route: r.v, rd: 0.3, ...wayAt(way(r.v), way(r.v).km * 0.3) } : { lat: v.lat + 0.16, lon: v.lon - 0.2 }; }
-function roadOf(t) { const k = t.d * t.w.r.km / t.w.km; return t.w.r.r.filter(x => x[0] <= k).at(-1)?.[1] || ''; }
+function roadOf(t) { const k = t.d * t.w.r.km / t.w.km; return t.w.r.r.filter(x => x[0] <= k).at(-1)?.[1].match(/^[A-ZİO]+-?\d+/)?.[0] || ''; }
 function whereText(v) {
   const t = trip(v), s = site(v.siteId)?.short;
   if (v.status === 'service') return `At ${v.garage || 'the garage'}${v.due ? ', back ' + dayTime(v.due) : ''}`;
-  if (t) { const end = t.d > t.w.km / 2 ? t.w.r.to : s; return t.wait > 0 ? `Stopped in ${end}` : `${Math.round(t.kmh)} km/h${roadOf(t) ? ' on ' + roadOf(t) : ''}, towards ${t.dir > 0 ? t.w.r.to : s}`; }
+  if (t) { const end = t.d > t.w.km / 2 ? 'the supplier' : s; return t.wait > 0 ? `Stopped at ${end}` : `${Math.round(t.kmh)} km/h${roadOf(t) ? ' on ' + roadOf(t) : ''}, towards ${t.dir > 0 ? 'the supplier' : s}`; }
   if (!v.tracker) return v.status === 'out' ? 'Out, but it has no tracker' : `Last returned to ${s}. No tracker`;
   return isAway(v) ? `Standing ${num(kmFromSite(v))} km from ${s}` : `At ${s}`;
 }

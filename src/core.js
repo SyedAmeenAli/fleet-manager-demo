@@ -5,8 +5,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const paint = (el, html) => el.replaceChildren(DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true }));
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n, d = 0) => Number(n || 0).toLocaleString('en-GB', { maximumFractionDigits: d });
-const lira = n => '₺' + num(Math.round(n));
-const liraShort = n => Math.abs(n) >= 1e6 ? '₺' + num(n / 1e6, 1) + 'M' : Math.abs(n) >= 1e4 ? '₺' + num(n / 1e3) + 'K' : lira(n);
+const usd = n => (n < 0 ? '−$' : '$') + num(Math.abs(Math.round(n)));
+const usdShort = n => Math.abs(n) >= 1e6 ? '$' + num(n / 1e6, 1) + 'M' : Math.abs(n) >= 1e4 ? '$' + num(n / 1e3) + 'K' : usd(n);
 const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayTime = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const isoDay = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
@@ -21,6 +21,7 @@ const daysText = d => d < 0 ? `${plural(-d, 'day')} ago` : d === 0 ? 'today' : `
 const fold = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ə/g, 'e').normalize('NFD').replace(/[\u0300-\u036f\s-]/g, '');
 
 const P = {
+  truck: 'M3 7h11v9H3zM14 10.500h4l3 3V16h-7M7 19a1.800 1.800 0 1 0 0-3.600A1.800 1.800 0 0 0 7 19M17 19a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600', crane: 'M6 20.500V4l14 3.500H6M17 7.500V13M15.500 13h3v3h-3zM3 20.500h7M6 12h3', camera: 'M4 8h3.500L9 5.500h6L16.500 8H20v11.500H4zM12 17a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7', scale: 'M12 4v16M8 20.500h8M5 7h14M5 7l-2.500 6.500h5zM19 7l-2.500 6.500h5z', bank: 'M3.500 10 12 4l8.500 6zM6 10v8M10 10v8M14 10v8M18 10v8M3.500 20.500h17', lock: 'M6 11h12v9.500H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', copy: 'M9 9h11v11.500H9zM15 9V4H4v11h5', mail: 'M3.500 6h17v12.500h-17zM3.500 7l8.500 6.500L20.500 7', next: 'm9 5 7 7-7 7',
   home: 'M4 11.500 12 4l8 7.500V20h-5v-6H9v6H4z', phone: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A14.500 14.500 0 0 1 3 6a2 2 0 0 1 2-2z', aim: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v5M12 17v5M2 12h5M17 12h5', back: 'M9 7 4 12l5 5M4 12h11a5 5 0 0 1 5 5v2',
   key: 'M14.5 9.5a4.5 4.5 0 1 0-4 4.5L12 15.5h2v2h2v2h4v-3.5l-6-6M8.5 8.6v.1', map: 'M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4v13M15 7v13',
   car: 'M4 16v-4l2-5.5h12L20 12v4M3 12h18M4 16h16v3h-3v-3M7 16v3H4v-3M7.5 13.8v.1M16.5 13.8v.1', user: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20.5c.5-4 3.5-6 8-6s7.5 2 8 6',
@@ -28,8 +29,8 @@ const P = {
   tag: 'M5 8.500a10 10 0 0 1 0 7M9 6a14 14 0 0 1 0 12M13 4a18 18 0 0 1 0 16M17 2.500a22 22 0 0 1 0 19', file: 'M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 15.500h6', coin: 'M4 20h16M6 16v-4M10.500 16V8M15 16v-6M19 16V5', plan: 'M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10',
   out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9.500', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', rows: 'M4 6h16M4 12h16M4 18h16', plus: 'M12 5v14M5 12h14', check: 'm5 12.500 4.500 4.500L19 7.500', x: 'm6 6 12 12M18 6 6 18', warn: 'M12 4 2.500 20h19zM12 10v4.500M12 17.200v.1', menu: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z', sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', wrench: 'M14.500 6.500a4 4 0 0 1 5-1l-2.500 2.500 1.500 1.500L21 7a4 4 0 0 1-5.500 5L8 19.500 4.500 16 12 8.500a4 4 0 0 1 2.500-2z', road: 'M7 20 10 4M17 20 14 4M12 5v2M12 11v2M12 17v2', play: 'M7 4.500v15l12-7.500z', print: 'M7 8V3.500h10V8M7 17H4V8h16v9h-3M7 14h10v6.500H7z', down: 'M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14', up: 'M12 16V5M7.500 9 12 4.500 16.500 9M5 20h14'
 };
-const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-const plate = (v, big, link) => { const t = link ? 'a' : 'span', c = !v.plate; return `<${t} class="plate${big ? ' big' : ''}${c ? ' mno' : ''}"${link ? ` href="#/${c ? 'fuel' : 'vehicles'}/${v.id}"` : ''}>${c ? '' : `<i>${h(v.cc)}</i>`}<b>${h(v.plate || v.code)}</b></${t}>`; };
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const plate = (v, big, link) => { const t = link ? 'a' : 'span', c = !v.plate; return `<${t} class="plate${big ? ' big' : ''}${c ? ' mno' : ''}"${link ? ` href="#/${c ? (v.size ? 'deliveries' : 'machines') : 'vehicles'}/${v.id}"` : ''}>${c ? '' : `<i>${h(v.cc)}</i>`}<b>${h(v.plate || v.code)}</b></${t}>`; };
 const TONE_ICON = { ok: 'check', blue: 'road', grey: 'wrench', red: 'warn', amber: 'warn' };
 const state = (tone, text, ic) => `<span class="state ${tone}">${icon(ic || TONE_ICON[tone])}${h(text)}</span>`;
 const vState = v => state(STATUS[v.status].tone, STATUS[v.status].label);
@@ -45,7 +46,7 @@ const drvOpts = (f = () => true) => myD().filter(f).map(d => [d.id, d.name]).sor
 /* ---- view state (filters and choices, not saved) ---- */
 const blankV = () => ({ q: '', site: '', status: '', type: '', make: '', fuel: '', gap: '', papers: '', risk: '' });
 const ui = {
-  look: (() => { try { return localStorage.getItem('tekfen-fleet-look') || 'photos'; } catch { return 'photos'; } })(),
+  look: (() => { try { return localStorage.getItem('fuel-check-look') || 'photos'; } catch { return 'photos'; } })(),
   v: blankV(), vs: { key: 'plate', dir: 1 }, sel: new Set(), board: '',
   d: { q: '', site: '', lic: '', has: '' }, f: { q: '', site: '', days: '30', flag: '', type: '', kind: '' },
   a: { site: '', rule: '', state: 'open' }, t: { q: '', kind: '', state: '' }, p: { kind: '', when: '30', site: '' },
@@ -125,22 +126,7 @@ function form({ title, intro, fields, submit, run }) {
   return d;
 }
 
-/* ---- CSV: reads comma or semicolon files, which Turkish Excel writes ---- */
-function parseCsv(text) {
-  text = text.replace(/^\uFEFF/, '');
-  const head = text.split(/\r?\n/, 1)[0], sep = [';', '\t', ','].sort((a, b) => head.split(b).length - head.split(a).length)[0];
-  const rows = []; let row = [], cell = '', q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-    else if (c === '"') q = true;
-    else if (c === sep) { row.push(cell.trim()); cell = ''; }
-    else if (c === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
-    else if (c !== '\r') cell += c;
-  }
-  row.push(cell.trim()); rows.push(row);
-  return rows.filter(r => r.some(Boolean));
-}
+/* ---- files (reading them is in match.js) ---- */
 function download(name, text, type = 'text/csv') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([(type === 'text/csv' ? '\uFEFF' : '') + text], { type: type + ';charset=utf-8' })); a.download = name; a.click();
@@ -150,19 +136,13 @@ function download(name, text, type = 'text/csv') {
 const toCsv = rows => rows.map(r => r.map(c => { let s = String(c ?? ''); if (/^[=+@]|^-(?!\d)/.test(s)) s = "'" + s; return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
 
 /* ---- router ---- */
-const NAV = [
-  ['board', 'Home', 'home'], ['map', 'Live map', 'map'], ['vehicles', 'Vehicles', 'car'], ['drivers', 'Drivers', 'user'], ['fuel', 'Fuel', 'fuel'], ['security', 'Theft alerts', 'shield'],
-  ['papers', 'Service and papers', 'file'], ['tags', 'Tags and cards', 'tag'], null, ['savings', 'Savings', 'coin'], ['plan', 'What we can do', 'plan'], ['people', 'Who can sign in', 'user']
-];
+const NAV = [['overview', 'Overview', 'home'], ['deliveries', 'Deliveries', 'truck'], ['money', 'Money', 'coin'], ['machines', 'Machines', 'crane'], ['file', 'Check a file', 'file']];
 const views = {}, actions = {};
-const route = () => { const [name = 'board', id] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); return { name, id: id && decodeURIComponent(id) }; };
+const route = () => { const [name = 'overview', id] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); return { name, id: id && decodeURIComponent(id) }; };
 const go = p => { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; };
 
 function drawNav() {
   shellNav();
-  paint($('.side footer'), (me ? `<button class="mebtn" data-act="${me.role === 'driver' ? 'signOut' : 'account'}">${face(me)}<span><b>${h(me.name)}</b><small>${ROLES[me.role].label}</small></span></button>` : '') + (me?.role !== 'manager' ? '' : db.sample
-    ? '<p>You are looking at sample vehicles and people.</p><button data-act="startOwn">Start with your own fleet</button>'
-    : '<p>Your data stays in this browser.</p><button data-act="yourData">Back up or restore</button>'));
 }
 function render(moved) {
   let { name, id } = route();
@@ -170,14 +150,13 @@ function render(moved) {
   if (name === 'tap' && id) { const g = db.tags.find(t => t.id === id && ['machine', 'fuel'].includes(t.kind) && t.state === 'active'), a = g && assetOf(g); if (a) { Object.assign(ui.pump, { scan: true, from: '' }); history.replaceState(null, '', '#/pump/' + a.id); lastRoute = route(); name = 'pump'; id = a.id; } }
   /* Leaving the pump page starts the next visit fresh. A running nozzle ends itself first. */
   if (name !== 'pump' && ui.pump.step !== 'flow') { clearPump(true); ui.pump.driverId = ''; }
+  /* The sticker on Tank C1 opens index.html#/tank/c1. This address must never change. */
+  if (name === 'tank') { Object.assign(ui.dl, { step: 'photo', sent: false }); name = 'deliveries'; }
+  if (name === 'demo' || name === 'board' || name === 'more') name = home();
+  if (name === 'fuel') name = mach(id) ? 'machines' : home();
+  if (!allowed(name)) name = home();
+  if (name !== route().name) { if (name !== 'machines') id = undefined; history.replaceState(null, '', '#/' + name + (id ? '/' + id : '')); lastRoute = route(); }
   const solo = name === 'tap';
-  if (name === 'demo') { /* index.html#/demo opens the demo without the sign-in screen */
-    if (!me && demoUser()) { me = demoUser(); remember(me.id); $('#login').hidden = true; $('#login').replaceChildren(); $('#app').hidden = false; shellNav(true); setTimeout(welcome, 1500); }
-    name = home(); id = undefined; history.replaceState(null, '', me ? '#/' + name : location.pathname + location.search); lastRoute = route();
-  }
-  if (!me && !solo) { $('#app').hidden = $('#tabs').hidden = $('#solo').hidden = true; showLogin(); return; }
-  if (!me) { $('#login').hidden = true; $('#login').replaceChildren(); }
-  if (me && !allowed(name)) { name = home(); id = undefined; history.replaceState(null, '', '#/' + name); }
   $('#app').hidden = solo; $('#solo').hidden = !solo;
   $('#tabs').hidden = solo;
   if (solo) { paint($('#solo'), soloTap(id)); document.body.dataset.page = 'tap'; freshTap(); return; }
@@ -186,7 +165,7 @@ function render(moved) {
   const v = views[name] || views[home()];
   drawNav();
   paint($('main'), v(id));
-  const t = $('main h1')?.textContent; document.title = (t ? t + ' | ' : '') + 'Tekfen Fleet';
+  const t = $('main h1')?.textContent; document.title = (t ? t + ' | ' : '') + 'Fuel Invoice Check';
   $('main').classList.toggle('enter', !!moved);
   afterRender(moved);
   if (moved) { $$('.cards,.tiles', $('main')).forEach(c => [...c.children].slice(0, 9).forEach((e, i) => e.style.setProperty('--i', i))); scrollTo(0, 0); $('main').focus({ preventScroll: true }); }

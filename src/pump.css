@@ -21,9 +21,9 @@
 /* ---- a tank you can see into ---- */
 .tankv{position:relative;display:block;height:118px;border-radius:59px/50%;background:linear-gradient(#C9CED6,#EDEFF2 32%,#B9BFC9);overflow:hidden;box-shadow:inset 0 0 0 5px #A7AEBA,inset 0 -10px 20px rgba(18,24,58,.16);isolation:isolate}
 .tankv i{position:absolute;left:5px;right:5px;bottom:5px;top:5px;border-radius:54px/50%;overflow:hidden;z-index:-1}
-.tankv i::before{content:"";position:absolute;inset:0;background:linear-gradient(#E9A400,#C47F00);transform:translateY(calc(100% - var(--l)));transition:transform .5s var(--out)}
+.tankv i::before{content:"";position:absolute;inset:0;background:linear-gradient(#3A8088,#215A61);transform:translateY(calc(100% - var(--l)));transition:transform .5s var(--out)}
 .tankv.low i::before{background:linear-gradient(#DB3A42,#A21B22)}
-.tankv i::after{content:"";position:absolute;left:-50%;width:200%;height:7px;top:calc(100% - var(--l) - 6px);background:radial-gradient(ellipse at 50% 100%,#E9A400 0 62%,transparent 66%) 0 0/72px 7px repeat-x;animation:slosh 5s linear infinite}
+.tankv i::after{content:"";position:absolute;left:-50%;width:200%;height:7px;top:calc(100% - var(--l) - 6px);background:radial-gradient(ellipse at 50% 100%,#3A8088 0 62%,transparent 66%) 0 0/72px 7px repeat-x;animation:slosh 5s linear infinite}
 .tankv.low i::after{background-image:radial-gradient(ellipse at 50% 100%,#DB3A42 0 62%,transparent 66%)}
 @keyframes slosh{to{transform:translateX(72px)}}
 @keyframes fillup{from{transform:translateY(100%)}}

@@ -1,15 +1,19 @@
-# Fleet manager demo
+# Fuel Invoice Check
 
-A demo app for managing company vehicles: drivers, fuel, NFC tags, theft alerts and a live street map. It also covers site fuel: tap-to-fuel at the pump, tanks and stock checks, machines (own and rented), and litres per project cost code. All vehicles, people and trips are made-up sample data, and the portraits are generated.
+A concept demo with sample data: every fuel invoice, checked against the litres measured in the tank.
 
-Open `index.html`, or add `#/demo` to the address to go straight in without signing in.
+- **Overview, Deliveries, Money, Machines**: sample data, worked out from one list of deliveries, invoices and payments (`db.book`).
+- **Check a file**: real. It compares three CSV files (deliveries, invoices, payments) inside the browser. Nothing is uploaded or stored.
+- **Also possible**: pages from an earlier demo (tap to fuel, map, vehicles, drivers, tags, papers).
 
-To rebuild after changing anything in `src/`:
+## Build and test
 
-```
-node build.mjs
-```
+    node build.mjs                      # joins src/ into index.html, the manifest and sw.js
+    node --test test/match.test.mjs     # checks the matching rules
 
-Everything is stored in the browser that opens it. There is no server, so data is not shared between devices and the sign-in is not real security. Live positions need GPS trackers. The pump uses a sample meter: a real one needs a flow meter and a nozzle lock, and Oracle gets an export file, not a live link.
+Edit files in `src/`, never `index.html`. There are no packages to install.
 
-Map data © OpenStreetMap contributors (ODbL). Map drawing by MapLibre GL JS (BSD-3-Clause, see `vendor/maplibre/LICENSE.txt`), tiles by OpenFreeMap and OpenStreetMap.
+- `src/match.js` reads the files and finds mismatches. The Money screen uses the same code.
+- `src/check.js` holds the five main screens. `src/gate.js` says which role sees what.
+- `photos/machines.json` lists the machine photos. A machine without its own photo is left out.
+- The NFC sticker on Tank C1 opens `#/tank/c1`. Do not change that address.

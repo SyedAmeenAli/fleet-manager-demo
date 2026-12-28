@@ -1,11 +1,12 @@
 {
-  "name": "Tekfen Fleet",
-  "short_name": "Tekfen Fleet",
-  "start_url": "./#/board",
+  "name": "Fuel Invoice Check",
+  "short_name": "Fuel Check",
+  "description": "Concept for Tekfen Construction. Sample data.",
+  "start_url": "./#/overview",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0F1530",
-  "theme_color": "#0F1530",
+  "background_color": "#0F2A30",
+  "theme_color": "#0F2A30",
   "icons": [
     {
       "src": "icon-192.png",
